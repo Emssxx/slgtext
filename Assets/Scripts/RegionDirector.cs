@@ -27,6 +27,8 @@ public class RegionDirector : MonoBehaviour
 
     [Header("总开关")]
     public bool regionsEnabled = true;
+    [Tooltip("开 = 每天按概率自己生成区域（旧规则）。FogCycle（开雾/合雾计时器）运行时会把它关掉，改由计时器开区域")]
+    public bool autoDailySpawn = true;
 
     [Header("什么时候生成 / 消失")]
     [Tooltip("第几天起才会有区域")]
@@ -136,7 +138,7 @@ public class RegionDirector : MonoBehaviour
         }
 
         // 2. 代码保底：按概率 / 太久没有 → 生成一个
-        if (!CanSpawn(w)) return;
+        if (!autoDailySpawn || !CanSpawn(w)) return;   // 交给开雾计时器时，这里不再自己生成
         bool overdue = w.day - Mathf.Max(_lastSpawnDay, firstRegionDay - 1) >= Mathf.Max(1, forceAfterDays);
         if (overdue || Random.value < dailyChance)
             TrySpawn(PickType(w), w, true);
@@ -231,7 +233,7 @@ public class RegionDirector : MonoBehaviour
     {
         RegionDirector d = Instance;
         WorldState w = World;
-        if (d == null || w == null || !d.CanSpawn(w)) return "";
+        if (d == null || w == null || !d.autoDailySpawn || !d.CanSpawn(w)) return "";   // 开雾计时器接管时，AI 导演暂时不能开区域（MVP 先不接导演）
         System.Text.StringBuilder sb = new System.Text.StringBuilder();
         if (d.Allowed(RegionType.AbandonedCamp, w))
             sb.Append(jp ? "  region_abandoned_camp（拠点のそばの霧が晴れ、廃棄された拠点が現れる：資源が残っている）\n"
@@ -252,7 +254,7 @@ public class RegionDirector : MonoBehaviour
     public bool TriggerFromDirector(string typeId)
     {
         WorldState w = World;
-        if (w == null || !CanSpawn(w)) return false;
+        if (w == null || !autoDailySpawn || !CanSpawn(w)) return false;
         for (int i = 0; i < 4; i++)
         {
             RegionType t = (RegionType)i;
@@ -517,6 +519,13 @@ public class RegionDirector : MonoBehaviour
     }
 
     // ============ 消失 ============
+
+    // 给别的脚本用（FogCycle 合雾时调）：让这个区域马上消失。已经消失了就什么都不做。
+    public void ExpireNow(Region r)
+    {
+        if (r == null || !Active.Contains(r)) return;
+        Expire(r, World);
+    }
 
     void Expire(Region r, WorldState w)
     {

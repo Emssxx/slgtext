@@ -143,6 +143,11 @@ public class LocalizationManager : MonoBehaviour
             { "region_event_gone",          ("雾重新合上，营地{0}的{1}消失了。", "霧が再び閉じ、拠点の{0}の{1}は消えた。") },
             { "region_toast_appear",        ("雾散开了", "霧が晴れた") },
             { "region_toast_gone",          ("雾合上了", "霧が閉じた") },
+            // —— 开雾 / 合雾周期（FogCycle）——
+            { "fogcycle_hud_open",          ("开雾中 · 距合雾 {0}", "霧開き中 · 閉じるまで {0}") },
+            { "fogcycle_hud_closed",        ("合雾中 · 距开雾 {0}", "霧閉じ中 · 開くまで {0}") },
+            { "fogcycle_toast_closing",     ("雾快要合上了", "霧が閉じようとしている") },
+            { "fogcycle_event_closing",     ("雾开始合拢——还有 {0} 秒，外面的人快回营地。", "霧が閉じ始めた——あと {0} 秒、外にいる者は拠点へ戻れ。") },
             { "combat_log_fight",   ("{0} 迎战{1}（{2}）", "{0}は{1}に立ち向かう（{2}）") },
             { "combat_log_flee",    ("{0} 躲开了{1}", "{0}は{1}から逃げた") },
             { "combat_log_kill",    ("{0} 打倒了{1}", "{0}が{1}を倒した") },

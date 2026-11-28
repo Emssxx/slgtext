@@ -99,8 +99,13 @@ public class NpcHealth : MonoBehaviour
     public float psychosisSanityPerSecond = 0.2f;
 
     [Header("雾")]
-    [Tooltip("NPC 站在雾里时每秒掉多少理智（营地和雾散开的区域里不掉）。0 = 不掉")]
-    public float fogSanityPerSecond = 1f;
+    // 方案卡「开雾与圈地」：雾里每 10 秒 −1，离营地每远 5 格（大格 = 地砖）多掉 −1。营地和开雾的区域里没有雾，不掉。
+    [Tooltip("NPC 站在雾里时，每 10 秒基础掉多少理智。0 = 雾里不掉理智")]
+    public float fogSanityPer10s = 1f;
+    [Tooltip("离营地边每远 fogDistanceStep 格，每 10 秒再多掉多少理智")]
+    public float fogSanityExtraPer10s = 1f;
+    [Tooltip("多远算一档（大格，1 大格 = 1 块地砖）")]
+    public float fogDistanceStep = 5f;
 
     [Header("其他")]
     [Tooltip("一天（一回合）多少秒，和 AIDirector.secondsPerTurn 一致")]
@@ -182,6 +187,26 @@ public class NpcHealth : MonoBehaviour
         return m != null && FogManager.InFog(m.transform.position);
     }
 
+    // 站在雾里的 NPC 每秒掉多少理智 =（基础 + 距离档数 × 每档加多少）÷ 10。
+    float FogSanityPerSecond(NpcData n)
+    {
+        float per10 = fogSanityPer10s;                                   // 先算基础值（每 10 秒）
+        NpcMover m = NpcView.GetMover(n.id);
+        FogManager f = FogManager.Instance;
+        GridManager g = GridManager.Instance;
+        if (m != null && f != null && g != null && f.CampRect.width > 0 && fogDistanceStep > 0f)
+        {
+            Vector2Int c = g.WorldToCell(m.transform.position);           // NPC 所在的小格
+            RectInt camp = f.CampRect;                                    // 营地范围（小格）
+            // 离营地矩形最近的边有多远（在营地里面 = 0）
+            int dx = Mathf.Max(0, Mathf.Max(camp.xMin - c.x, c.x - (camp.xMax - 1)));
+            int dy = Mathf.Max(0, Mathf.Max(camp.yMin - c.y, c.y - (camp.yMax - 1)));
+            float tiles = Mathf.Sqrt(dx * dx + dy * dy) / Mathf.Max(1, GridManager.Subdivision);   // 小格 → 大格（地砖）
+            per10 += Mathf.Floor(tiles / fogDistanceStep) * fogSanityExtraPer10s;               // 每满一档多掉一点
+        }
+        return per10 / 10f;                                              // 换算成每秒
+    }
+
     // ============ 每帧结算 ============
 
     void Tick(NpcData n, float dt, WorldState w)
@@ -230,7 +255,7 @@ public class NpcHealth : MonoBehaviour
             if (Has(n, HealthTag.Sick)) san += sickSanityPerSecond;
             if (Has(n, HealthTag.Psychosis)) san += psychosisSanityPerSecond;
             if (Has(n, HealthTag.Parched)) san += parchedSanityPerSecond;
-            if (fogSanityPerSecond > 0f && InFog(n)) san += fogSanityPerSecond;   // 永久雾：人在雾里掉理智
+            if (fogSanityPer10s > 0f && InFog(n)) san += FogSanityPerSecond(n);   // 永久雾：人在雾里掉理智（离营地越远掉得越快）
             if (san > 0f)
             {
                 n.sanity = Mathf.Clamp(n.sanity - san * dt, 0f, 100f);
