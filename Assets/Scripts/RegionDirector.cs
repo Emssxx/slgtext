@@ -5,7 +5,7 @@ using NavMeshPlus.Components;   // NavMeshModifier：摆设（铁桌子）占的
 
 // ============================================================================
 // 区域导演（新地图规则，第 2 步）：营地外是永久的雾，"地图"靠区域一块一块出现。
-//   · 区域 = 紧贴营地的一块长方形。生成时这块地的雾散开（FogManager.ClearRegion），
+//   · 区域 = 紧贴营地的一块随机形状（规则生长出来的「格子清单」，见 FindShape；以前是长方形）。生成时这块地的雾散开（FogManager.ClearRegion），
 //     里面按种类放资源 / 敌人；过 lifetimeDays 天后雾合上，区域消失（没采完的资源、还活着的敌人一起消失）。
 //   · 四种：废弃营地（资源多，没有敌人）/ 怪物巢穴（一群造物 + 矿）/ 其他人类营地（拾荒者 + 木头石头）/
 //           ABA 临时指挥部（一个 ABA 清除小组 + 矿）。
@@ -61,6 +61,15 @@ public class RegionDirector : MonoBehaviour
     public Vector2Int humanCampSize = new Vector2Int(8, 6);
     public Vector2Int abaPostSize = new Vector2Int(6, 5);
 
+    [Header("形状（方案卡第 11 条：规则生长，单位 = 大格 = 地砖）")]
+    [Tooltip("区域面积最少几格")]
+    public int minArea = 36;
+    [Tooltip("区域面积最多几格")]
+    public int maxArea = 100;
+    [Tooltip("最窄处至少几格（区域由这么大的正方形块拼起来，所以哪里都不会比它窄）")]
+    public int minWidth = 3;
+    // 注意：上面「大小」那几项是旧的矩形区域用的，改成随机形状后暂时不用，先留着不删。
+
     [Header("测试")]
     [Tooltip("F11 马上生成一个区域；Shift+F11 让现有的区域马上消失")]
     public bool debugKeys = true;
@@ -69,7 +78,12 @@ public class RegionDirector : MonoBehaviour
     public class Region
     {
         public RegionType type;
-        public RectInt cells;                 // 范围（小格）
+        public RectInt cells;                 // 外框（小格）：只用来粗略定位、随机撒点时缩小范围；真正的形状看下面的格子清单
+        public List<Vector2Int> tiles;        // 形状：区域占了哪些大格（地砖），按生长的先后顺序排
+        public HashSet<Vector2Int> tileSet;   // 同上，查「某块地砖在不在区域里」用
+        public HashSet<Vector2Int> smallCells;// 形状展开成小格（雾、摆东西都按小格算）
+        public Vector2Int seedTile;           // 生长的起点（贴着领地边的那块地砖）。以后开雾涟漪从这里一圈圈往外扩
+        public Texture2D groundTex;           // 底色贴图（区域消失时要一起销毁，不然占内存）
         public string side;                   // 在营地的哪一边：north / south / east / west
         public int fogId;                     // FogManager.ClearRegion 给的编号（消失时用它把雾盖回去）
         public int bornDay, endDay;           // 第几天出现、第几天消失
@@ -271,10 +285,11 @@ public class RegionDirector : MonoBehaviour
     public bool TrySpawn(RegionType type, WorldState w, bool record)
     {
         if (w == null || FogManager.Instance == null || GridManager.Instance == null) return false;
-        if (!FindSpot(type, out RectInt cells, out string side)) return false;
+        if (!FindShape(out List<Vector2Int> tiles, out Vector2Int seedTile, out string side)) return false;
 
-        Region r = new Region { type = type, cells = cells, side = side, bornDay = w.day, endDay = w.day + Mathf.Max(1, lifetimeDays) };
-        r.fogId = FogManager.Instance.ClearRegion(cells);   // 这块地的雾散开
+        Region r = new Region { type = type, side = side, bornDay = w.day, endDay = w.day + Mathf.Max(1, lifetimeDays) };
+        SetShape(r, tiles, seedTile);                                // 记下形状：大格清单、小格清单、外框
+        r.fogId = FogManager.Instance.ClearCells(r.smallCells);     // 按格子清单让雾散开
         r.ground = MakeGround(r);
         Populate(r, w);
         Active.Add(r);
@@ -285,79 +300,262 @@ public class RegionDirector : MonoBehaviour
         if (HudToasts.Instance != null) HudToasts.Instance.Show("region : " + TypeId(type).Substring("region_".Length), L("region_toast_appear"), Name(type));
         if (record) EventChronicle.Record("other", text, null);
         if (type != RegionType.AbandonedCamp) NpcSecurity.NotifyDanger(8f);   // 旁边冒出危险的地方：大家心里不踏实
-        Debug.Log("[Region] 生成 " + type + " @ " + cells + "（营地" + side + "），第 " + r.endDay + " 天消失");
+        Debug.Log("[Region] 生成 " + type + "，" + r.tiles.Count + " 格，外框 " + r.cells + "（营地" + side + "），第 " + r.endDay + " 天消失");
         return true;
     }
 
-    // 找一块紧贴营地的空地：四个方向随机排个顺序，挨个试。
-    bool FindSpot(RegionType type, out RectInt cells, out string side)
+    // ============ 形状：规则生长（方案卡第 11 条）============
+    // 全部按「大格」（1 块地砖）算：
+    //   1. 随机挑营地的一条边，在边外贴着放一个 minWidth×minWidth 的「种子块」。
+    //   2. 反复从已经长出来的某一块旁边，再盖一个同样大的块（必须和那一块挨得够紧），直到面积到随机目标。
+    //      整个区域都由这种正方形块拼成，所以哪里都至少 minWidth 格宽：不会长出细触手，也不会只靠一个角连着。
+    //   3. 补洞：被区域包住的雾格（包括夹在区域和营地中间的）全部填进区域。
+    //   4. 碰到地图边、营地、墙、水、别的区域就换个位置；整轮长不够 minArea 就换一条边重来。
+
+    // 找一个形状。tiles = 区域的大格清单，seedTile = 起点，side = 在营地哪一边。找不到返回 false。
+    bool FindShape(out List<Vector2Int> tiles, out Vector2Int seedTile, out string side)
     {
-        cells = new RectInt();
+        tiles = null;
+        seedTile = default;
         side = "east";
-        GridManager g = GridManager.Instance;
         RectInt camp = FogManager.Instance.CampRect;
-        if (camp.width <= 0 || camp.height <= 0) return false;   // 营地范围还没算出来
+        if (camp.width <= 0 || camp.height <= 0) return false;      // 营地范围还没算出来
         int sub = Mathf.Max(1, GridManager.Subdivision);
-        Vector2Int big = SizeOf(type);
-        int w = Mathf.Max(2, big.x) * sub, h = Mathf.Max(2, big.y) * sub;
+        // 营地范围换算成大格（只要沾到一点就算营地）
+        int cx0 = FloorDiv(camp.xMin, sub), cy0 = FloorDiv(camp.yMin, sub);
+        int cx1 = FloorDiv(camp.xMax - 1, sub) + 1, cy1 = FloorDiv(camp.yMax - 1, sub) + 1;
+        RectInt campT = new RectInt(cx0, cy0, cx1 - cx0, cy1 - cy0);
+
+        int B = Mathf.Max(2, minWidth);                              // 一块的边长
+        int lo = Mathf.Max(B * B, minArea), hi = Mathf.Max(lo, maxArea);
 
         string[] sides = { "north", "south", "east", "west" };
-        for (int i = sides.Length - 1; i > 0; i--)   // 洗牌
+        for (int i = sides.Length - 1; i > 0; i--)                   // 四条边随机排个顺序
         {
             int j = Random.Range(0, i + 1);
             string tmp = sides[i]; sides[i] = sides[j]; sides[j] = tmp;
         }
 
-        foreach (string s in sides)
+        for (int attempt = 0; attempt < 16; attempt++)
         {
-            for (int attempt = 0; attempt < 4; attempt++)
+            string s = sides[attempt % 4];
+            int target = Random.Range(lo, hi + 1);                   // 这次想长多大
+
+            // ① 种子块：贴着营地这条边的外面，沿着边随机错开（但至少有一格和营地挨着）
+            Vector2Int o;
+            if (s == "east") o = new Vector2Int(campT.xMax, Random.Range(campT.yMin - B + 1, campT.yMax));
+            else if (s == "west") o = new Vector2Int(campT.xMin - B, Random.Range(campT.yMin - B + 1, campT.yMax));
+            else if (s == "north") o = new Vector2Int(Random.Range(campT.xMin - B + 1, campT.xMax), campT.yMax);
+            else o = new Vector2Int(Random.Range(campT.xMin - B + 1, campT.xMax), campT.yMin - B);
+            if (!BlockFree(o, B, campT)) continue;
+
+            HashSet<Vector2Int> set = new HashSet<Vector2Int>();
+            List<Vector2Int> order = new List<Vector2Int>();         // 按长出来的先后记下每一格
+            List<Vector2Int> blocks = new List<Vector2Int> { o };    // 已经盖下的块（左下角）
+            AddBlock(set, order, o, B);
+
+            // ② 一块一块往外长
+            for (int tries = 0; set.Count < target && tries < 600; tries++)
             {
-                RectInt r;
-                if (s == "east" || s == "west")
-                {
-                    // 左右两边：竖着可以上下错开一点，但要和营地的边至少重叠一半（保证连着、走得过去）
-                    int slide = Mathf.Max(0, (camp.height + h) / 2 - Mathf.Min(camp.height, h) / 2 - 1) / 2;
-                    int y = camp.yMin + (camp.height - h) / 2 + Random.Range(-slide, slide + 1);
-                    int x = s == "east" ? camp.xMax : camp.xMin - w;
-                    r = new RectInt(x, y, w, h);
-                }
-                else
-                {
-                    int slide = Mathf.Max(0, (camp.width + w) / 2 - Mathf.Min(camp.width, w) / 2 - 1) / 2;
-                    int x = camp.xMin + (camp.width - w) / 2 + Random.Range(-slide, slide + 1);
-                    int y = s == "north" ? camp.yMax : camp.yMin - h;
-                    r = new RectInt(x, y, w, h);
-                }
-                if (!Fits(r, g)) continue;
-                cells = r;
-                side = s;
-                return true;
+                Vector2Int n = blocks[Random.Range(0, blocks.Count)] + RandomOffset(B);
+                if (!BlockFree(n, B, campT)) continue;
+                int add = 0;
+                for (int x = 0; x < B; x++) for (int y = 0; y < B; y++) if (!set.Contains(new Vector2Int(n.x + x, n.y + y))) add++;
+                if (add == 0 || set.Count + add > hi) continue;      // 没长出新地方 / 会超过最大面积
+                AddBlock(set, order, n, B);
+                blocks.Add(n);
             }
+            if (set.Count < lo) continue;                            // 长不够：换条边重来
+
+            // ③ 补洞（洞里有墙 / 水就放弃这个形状）
+            if (!FillHoles(set, order, campT)) continue;
+
+            tiles = order;
+            // 起点 = 种子块贴着营地那条边的中间一格
+            if (s == "east") seedTile = new Vector2Int(o.x, Mathf.Clamp(o.y + B / 2, campT.yMin, campT.yMax - 1));
+            else if (s == "west") seedTile = new Vector2Int(o.x + B - 1, Mathf.Clamp(o.y + B / 2, campT.yMin, campT.yMax - 1));
+            else if (s == "north") seedTile = new Vector2Int(Mathf.Clamp(o.x + B / 2, campT.xMin, campT.xMax - 1), o.y);
+            else seedTile = new Vector2Int(Mathf.Clamp(o.x + B / 2, campT.xMin, campT.xMax - 1), o.y + B - 1);
+            side = s;
+            return true;
         }
         return false;
     }
 
-    // 这块地能不能放区域：整块在地图里（离边留 1 格）、不和别的区域重叠、里面没有墙。
-    bool Fits(RectInt r, GridManager g)
+    // 新块相对于某个旧块挪多少：正着挪最多 B 格（刚好贴边，接触面 = 整条边），
+    // 斜着挪时另一个方向最多 B-2 格（保证两块的接触面至少 2 格宽，连接处不会变成细脖子）。
+    static Vector2Int RandomOffset(int B)
     {
-        if (r.xMin < 1 || r.yMin < 1 || r.xMax > g.gridWidth - 1 || r.yMax > g.gridHeight - 1) return false;
-        foreach (Region o in Active) if (o.cells.Overlaps(r)) return false;
-        for (int y = r.yMin; y < r.yMax; y++)
-            for (int x = r.xMin; x < r.xMax; x++)
-                if (TerrainSystem.IsWall(new Vector2Int(x, y))) return false;
+        while (true)
+        {
+            int dx = Random.Range(-B, B + 1), dy = Random.Range(-B, B + 1);
+            int ax = Mathf.Abs(dx), ay = Mathf.Abs(dy);
+            int big = Mathf.Max(ax, ay), small = Mathf.Min(ax, ay);
+            if (big == 0) continue;                                  // 原地不动
+            if (big == B && small != 0) continue;                    // 贴边时不能再斜着错开
+            if (small > B - 2) continue;                             // 斜着错开太多
+            return new Vector2Int(dx, dy);
+        }
+    }
+
+    // 把一块（左下角 o，边长 B）加进形状。
+    static void AddBlock(HashSet<Vector2Int> set, List<Vector2Int> order, Vector2Int o, int B)
+    {
+        for (int y = 0; y < B; y++)
+            for (int x = 0; x < B; x++)
+            {
+                Vector2Int t = new Vector2Int(o.x + x, o.y + y);
+                if (set.Add(t)) order.Add(t);
+            }
+    }
+
+    // 这一块的每一格都能放区域吗（不在营地里、TileFree）。
+    bool BlockFree(Vector2Int o, int B, RectInt campT)
+    {
+        for (int y = 0; y < B; y++)
+            for (int x = 0; x < B; x++)
+            {
+                Vector2Int t = new Vector2Int(o.x + x, o.y + y);
+                if (campT.Contains(t) || !TileFree(t)) return false;
+            }
         return true;
     }
 
-    // 地面上铺一层很淡的底色，让人看得出这块地和营地不一样（以后换成正式的地面美术）。
+    // 这块地砖能不能放进区域：整块在地图里（离边留 1 小格）、不和别的区域重叠、里面没有墙和水（NPC 要能走到每一格）。
+    bool TileFree(Vector2Int t)
+    {
+        GridManager g = GridManager.Instance;
+        int sub = Mathf.Max(1, GridManager.Subdivision);
+        int x0 = t.x * sub, y0 = t.y * sub;
+        if (x0 < 1 || y0 < 1 || x0 + sub > g.gridWidth - 1 || y0 + sub > g.gridHeight - 1) return false;
+        foreach (Region o in Active) if (o.tileSet != null && o.tileSet.Contains(t)) return false;
+        for (int y = y0; y < y0 + sub; y++)
+            for (int x = x0; x < x0 + sub; x++)
+            {
+                Vector2Int c = new Vector2Int(x, y);
+                if (TerrainSystem.IsWall(c) || TerrainSystem.TypeAt(c) == TerrainType.Water) return false;
+            }
+        return true;
+    }
+
+    // 补洞：从外框外面一圈往里灌水（营地和区域都挡水），灌不到的雾格就是洞，全部填进区域。
+    // 洞里有放不进区域的地砖（墙、水、别的区域）就返回 false，这个形状不要了。
+    bool FillHoles(HashSet<Vector2Int> set, List<Vector2Int> order, RectInt campT)
+    {
+        int x0 = int.MaxValue, y0 = int.MaxValue, x1 = int.MinValue, y1 = int.MinValue;
+        foreach (Vector2Int t in set) { x0 = Mathf.Min(x0, t.x); y0 = Mathf.Min(y0, t.y); x1 = Mathf.Max(x1, t.x); y1 = Mathf.Max(y1, t.y); }
+        x0--; y0--; x1++; y1++;                                      // 外框往外多一圈，保证外面是连着的
+        int w = x1 - x0 + 1, h = y1 - y0 + 1;
+        bool[,] outside = new bool[w, h];
+        Queue<Vector2Int> q = new Queue<Vector2Int>();
+        for (int x = 0; x < w; x++) for (int y = 0; y < h; y++)
+            {
+                if (x != 0 && y != 0 && x != w - 1 && y != h - 1) continue;   // 只从最外一圈开始灌
+                Vector2Int t = new Vector2Int(x0 + x, y0 + y);
+                if (set.Contains(t) || campT.Contains(t)) continue;
+                outside[x, y] = true;
+                q.Enqueue(t);
+            }
+        Vector2Int[] dirs = { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down };
+        while (q.Count > 0)
+        {
+            Vector2Int t = q.Dequeue();
+            foreach (Vector2Int d in dirs)
+            {
+                Vector2Int n = t + d;
+                int ix = n.x - x0, iy = n.y - y0;
+                if (ix < 0 || iy < 0 || ix >= w || iy >= h || outside[ix, iy]) continue;
+                if (set.Contains(n) || campT.Contains(n)) continue;
+                outside[ix, iy] = true;
+                q.Enqueue(n);
+            }
+        }
+        List<Vector2Int> holes = new List<Vector2Int>();
+        for (int x = 0; x < w; x++) for (int y = 0; y < h; y++)
+            {
+                Vector2Int t = new Vector2Int(x0 + x, y0 + y);
+                if (outside[x, y] || set.Contains(t) || campT.Contains(t)) continue;
+                if (!TileFree(t)) return false;                      // 洞里是墙 / 水：这个形状不要
+                holes.Add(t);
+            }
+        foreach (Vector2Int t in holes) if (set.Add(t)) order.Add(t);
+        return true;
+    }
+
+    // 把大格清单存进区域，并展开成小格清单、算出外框。
+    static void SetShape(Region r, List<Vector2Int> tiles, Vector2Int seedTile)
+    {
+        int sub = Mathf.Max(1, GridManager.Subdivision);
+        r.tiles = tiles;
+        r.tileSet = new HashSet<Vector2Int>(tiles);
+        r.seedTile = seedTile;
+        r.smallCells = new HashSet<Vector2Int>();
+        int x0 = int.MaxValue, y0 = int.MaxValue, x1 = int.MinValue, y1 = int.MinValue;
+        foreach (Vector2Int t in tiles)
+        {
+            for (int y = 0; y < sub; y++)
+                for (int x = 0; x < sub; x++)
+                    r.smallCells.Add(new Vector2Int(t.x * sub + x, t.y * sub + y));   // 1 块地砖 = sub×sub 个小格
+            x0 = Mathf.Min(x0, t.x); y0 = Mathf.Min(y0, t.y); x1 = Mathf.Max(x1, t.x); y1 = Mathf.Max(y1, t.y);
+        }
+        r.cells = new RectInt(x0 * sub, y0 * sub, (x1 - x0 + 1) * sub, (y1 - y0 + 1) * sub);
+    }
+
+    // 向下取整的整数除法（负数也对：-1 / 3 = -1，而不是 0）。
+    static int FloorDiv(int a, int b) => a >= 0 ? a / b : -((-a + b - 1) / b);
+
+    // 小格范围 [o, o+size) 往外再扩 inset 格，是不是整个都在区域形状里（摆东西时用：离区域的边留余量）。
+    static bool InsideShape(Region r, Vector2Int o, Vector2Int size, int inset)
+    {
+        for (int y = o.y - inset; y < o.y + size.y + inset; y++)
+            for (int x = o.x - inset; x < o.x + size.x + inset; x++)
+                if (!r.smallCells.Contains(new Vector2Int(x, y))) return false;
+        return true;
+    }
+
+    // 区域里离边最远的那一小格（摆敌人、ABA 小组的「家」用；形状不规则时外框中心可能在区域外面）。
+    static Vector2Int InnerCell(Region r)
+    {
+        Vector2 sum = Vector2.zero;
+        foreach (Vector2Int c in r.smallCells) sum += c;
+        Vector2 mid = sum / Mathf.Max(1, r.smallCells.Count);       // 形状的重心
+        Vector2Int best = r.cells.position;
+        float bestScore = float.MinValue;
+        foreach (Vector2Int c in r.smallCells)
+        {
+            int inset = 0;                                          // 往外几圈还都在区域里（最多看 4 圈，省时间）
+            while (inset < 4 && InsideShape(r, c, Vector2Int.one, inset + 1)) inset++;
+            float score = inset * 100f - (c - mid).sqrMagnitude;     // 先看离边远不远，再看离重心近不近
+            if (score > bestScore) { bestScore = score; best = c; }
+        }
+        return best;
+    }
+
+    // 地面上铺一层很淡的底色，跟着区域形状走（一块地砖一个像素的贴图，放大铺满）。以后换成正式的地面美术。
     GameObject MakeGround(Region r)
     {
         GridManager g = GridManager.Instance;
+        int sub = Mathf.Max(1, GridManager.Subdivision);
+        int tw = r.cells.width / sub, th = r.cells.height / sub;    // 外框有几块地砖宽 / 高
+        int tx0 = r.cells.xMin / sub, ty0 = r.cells.yMin / sub;
+        Texture2D tex = new Texture2D(tw, th, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Point;                           // 不模糊：一格就是一格
+        tex.wrapMode = TextureWrapMode.Clamp;
+        Color32[] px = new Color32[tw * th];
+        for (int y = 0; y < th; y++)
+            for (int x = 0; x < tw; x++)
+                px[y * tw + x] = r.tileSet.Contains(new Vector2Int(tx0 + x, ty0 + y)) ? new Color32(255, 255, 255, 255) : new Color32(0, 0, 0, 0);   // 区域里白色、外面透明
+        tex.SetPixels32(px);
+        tex.Apply();
+        r.groundTex = tex;
+
         GameObject go = new GameObject("Region_" + r.type);
         go.transform.SetParent(transform, false);
         go.transform.position = g.AreaCenter(r.cells.position, r.cells.size);
-        go.transform.localScale = new Vector3(r.cells.width * g.cellSize, r.cells.height * g.cellSize, 1f);
+        float tile = sub * g.cellSize;                               // 一块地砖在世界里多大
+        go.transform.localScale = new Vector3(tile, tile, 1f);
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = EnemyDirector.WhiteSprite;   // 1×1 的白方块，靠缩放铺满
+        sr.sprite = Sprite.Create(tex, new Rect(0, 0, tw, th), new Vector2(0.5f, 0.5f), 1f);   // 1 像素 = 1 单位，再按地砖大小放大
         sr.sortingOrder = -2;                    // 地形贴图（-3）上面、营地地砖和草（-1）下面
         switch (r.type)
         {
@@ -373,7 +571,7 @@ public class RegionDirector : MonoBehaviour
     void Populate(Region r, WorldState w)
     {
         GridManager g = GridManager.Instance;
-        Vector3 center = g.AreaCenter(r.cells.position, r.cells.size);
+        Vector3 center = g.CellToWorld(InnerCell(r));   // 形状不规则：用区域里离边最远的那一格当中心（外框中心可能在区域外面）
         switch (r.type)
         {
             case RegionType.AbandonedCamp:
@@ -433,11 +631,12 @@ public class RegionDirector : MonoBehaviour
             Vector2Int size = new Vector2Int(
                 Mathf.Max(1, Mathf.RoundToInt(sprite.bounds.size.x / g.cellSize)),
                 Mathf.Max(1, Mathf.RoundToInt(depthUnits / g.cellSize)));
-            for (int attempt = 0; attempt < 24; attempt++)
+            for (int attempt = 0; attempt < 48; attempt++)
             {
                 Vector2Int o = new Vector2Int(
                     Random.Range(r.cells.xMin + Inset, r.cells.xMax - Inset - size.x + 1),
                     Random.Range(r.cells.yMin + Inset, r.cells.yMax - Inset - size.y + 1));
+                if (!InsideShape(r, o, size, Inset)) continue;   // 整张桌子（连同离边的余量）要在区域形状里
                 // 连同四周 Gap 格都要是空的（没有建筑、没有别的桌子、不是墙和水）
                 if (!g.IsAreaBuildable(new Vector2Int(o.x - Gap, o.y - Gap), new Vector2Int(size.x + Gap * 2, size.y + Gap * 2))) continue;
 
@@ -477,11 +676,12 @@ public class RegionDirector : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             int size = Random.Range(sizeMin, sizeMax + 1);
-            for (int attempt = 0; attempt < 24; attempt++)
+            for (int attempt = 0; attempt < 48; attempt++)
             {
                 int x = Random.Range(r.cells.xMin + Inset, r.cells.xMax - Inset - size + 1);
                 int y = Random.Range(r.cells.yMin + Inset, r.cells.yMax - Inset - size + 1);
                 Vector2Int o = new Vector2Int(x, y);
+                if (!InsideShape(r, o, new Vector2Int(size, size), Inset)) continue;   // 外框里随机，但必须落在区域形状里
                 int gap = ResourceInfo.Blocks(kind, size) ? TerrainGenerator.BlockGap : 0;
                 if (!AreaFree(o, size, gap)) continue;
                 ResourceNode n = TerrainSystem.AddResource(kind, size, o, Random.Range(0, 1024));
@@ -512,8 +712,14 @@ public class RegionDirector : MonoBehaviour
         EnemyDef def = EnemyDefs.Get(defId);
         if (def == null) return;
         GridManager g = GridManager.Instance;
-        float rx = Mathf.Max(0.5f, r.cells.width * g.cellSize * 0.5f - 1f), ry = Mathf.Max(0.5f, r.cells.height * g.cellSize * 0.5f - 1f);
-        Vector3 pos = center + new Vector3(Random.Range(-rx, rx), Random.Range(-ry, ry), 0f);
+        Vector3 pos = center;                                           // 找不到合适的格子就放在中心
+        for (int attempt = 0; attempt < 24; attempt++)                  // 在区域形状里随机挑一格（离边至少 3 小格）
+        {
+            Vector2Int c = new Vector2Int(Random.Range(r.cells.xMin, r.cells.xMax), Random.Range(r.cells.yMin, r.cells.yMax));
+            if (!InsideShape(r, c, Vector2Int.one, 3)) continue;
+            pos = g.CellToWorld(c);
+            break;
+        }
         Enemy e = Enemy.Spawn(def, pos, Enemy.Goal.Wander, center);
         if (e != null) r.enemies.Add(e);
     }
@@ -541,7 +747,13 @@ public class RegionDirector : MonoBehaviour
             Enemy.All.Remove(e);                              // 还活着的：跟着区域一起消失
             Destroy(e.gameObject);
         }
-        if (r.ground != null) Destroy(r.ground);
+        if (r.ground != null)
+        {
+            SpriteRenderer gsr = r.ground.GetComponent<SpriteRenderer>();
+            if (gsr != null && gsr.sprite != null) Destroy(gsr.sprite);   // 运行时做的底色图片也要销毁
+            Destroy(r.ground);
+        }
+        if (r.groundTex != null) Destroy(r.groundTex);       // 底色贴图也销毁
         if (r.decor.Count > 0)                                // 摆设：拆掉、把格子还回去、重新烘焙导航
         {
             foreach (GameObject go in r.decor) if (go != null) Destroy(go);

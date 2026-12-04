@@ -39,6 +39,7 @@ public class FogManager : MonoBehaviour
     bool _campSet, _campManual;                              // _campManual：用 SetCampRect 手动指定过，不再自动算
     float _campTimer;
     readonly Dictionary<int, RectInt> _regions = new Dictionary<int, RectInt>(); // 区域编号 → 范围（小格）
+    readonly Dictionary<int, HashSet<Vector2Int>> _cellRegions = new Dictionary<int, HashSet<Vector2Int>>(); // 区域编号 → 格子清单（小格），不规则形状用
     int _nextRegionId = 1;
 
     // 营地没有雾的范围（小格）。还没算出来时宽高为 0。
@@ -120,10 +121,22 @@ public class FogManager : MonoBehaviour
         return ClearRegion(new RectInt(a.x, a.y, Mathf.Max(1, b.x - a.x), Mathf.Max(1, b.y - a.y)));
     }
 
-    // 区域消失：雾重新盖回去（和营地 / 别的区域重叠的部分不会被盖）。
+    // 不规则形状的区域（方案卡第 11 条）：直接给一份「格子清单」（小格坐标），清单里的格子雾散开。
+    // 返回区域编号，和 ClearRegion 共用一套编号，消失时一样调 CoverRegion。
+    public int ClearCells(IEnumerable<Vector2Int> cells)
+    {
+        int id = _nextRegionId++;
+        _cellRegions[id] = new HashSet<Vector2Int>(cells);   // 复制一份存起来，外面改清单不影响这里
+        RebuildClear();
+        return id;
+    }
+
+    // 区域消失：雾重新盖回去（和营地 / 别的区域重叠的部分不会被盖）。矩形区域和格子清单区域都用这个。
     public void CoverRegion(int id)
     {
-        if (_regions.Remove(id)) RebuildClear();
+        bool removed = _regions.Remove(id);
+        removed |= _cellRegions.Remove(id);
+        if (removed) RebuildClear();
     }
 
     // 手动指定营地范围（小格）。以后换成预制基地、或营地扩建时调这个。
@@ -185,6 +198,9 @@ public class FogManager : MonoBehaviour
         System.Array.Clear(_clear, 0, _clear.Length);
         if (_campSet) Mark(_campRect);
         foreach (RectInt r in _regions.Values) Mark(r);
+        foreach (HashSet<Vector2Int> set in _cellRegions.Values)       // 格子清单区域：一格一格标
+            foreach (Vector2Int c in set)
+                if (c.x >= 0 && c.x < _w && c.y >= 0 && c.y < _h) _clear[c.x, c.y] = true;
     }
 
     void Mark(RectInt r)
