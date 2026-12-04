@@ -774,6 +774,12 @@ public class RegionDirector : MonoBehaviour
     {
         Keyboard kb = Keyboard.current;
         if (kb == null || ChatManager.InputFocused || !kb.f11Key.wasPressedThisFrame) return;   // 按下 F11 才往下走（F9 留给 AI 调度器面板）
+        if (FogCycle.Instance != null)                                // 开雾计时器管着区域时，F11 不再生成 / 删除，免得叠出两块或弄丢计时器的区域
+        {
+            Debug.Log("[Region] 开雾计时器正在管理区域：F11 不生效，请用 F12 切换开雾 / 合雾");
+            if (HudToasts.Instance != null) HudToasts.Instance.Show("region : f11", L("region_toast_f11_cycle"), "F12");
+            return;
+        }
         if (kb.shiftKey.isPressed)
         {
             for (int i = Active.Count - 1; i >= 0; i--) Expire(Active[i], w);   // Shift+F11：现有的区域马上消失

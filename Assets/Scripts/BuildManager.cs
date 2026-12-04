@@ -31,6 +31,7 @@ public class BuildManager : MonoBehaviour
     private Texture2D _overlayTex;
     private Color32[] _overlayPixels;
     private bool _overlayDirty;
+    private float _overlayTimer;               // 覆盖层整体刷新的倒计时（秒）
     static readonly Color32 OverlayFree = new Color32(0, 255, 0, 90);
     static readonly Color32 OverlayBusy = new Color32(255, 0, 0, 90);
     static readonly Color32 OverlayHoverOk = new Color32(255, 255, 255, 150);
@@ -58,6 +59,9 @@ public class BuildManager : MonoBehaviour
     void Update()
     {
         if (!_buildMode) return;
+        // 建造模式不暂停了：世界一直在变（区域开合、资源被采掉、敌人拆东西），每 1 秒把绿 / 红格子整体刷新一次
+        _overlayTimer -= Time.unscaledDeltaTime;
+        if (_overlayTimer <= 0f) { _overlayTimer = 1f; RefreshWholeOverlay(); }
         UpdateHoverPreview();
         FlushOverlay();
 
@@ -99,7 +103,8 @@ public class BuildManager : MonoBehaviour
     {
         _buildMode = true;
         _selectedData = null;
-        Time.timeScale = 0f;     // 暂停游戏时间，世界静止
+        // 12-04 决定：建造模式不暂停游戏（倒计时、NPC、敌人照常走），所以这里不再把 timeScale 设成 0
+        _overlayTimer = 1f;
         ShowGridOverlay();
         ShowBuildMenu();
     }
@@ -113,7 +118,6 @@ public class BuildManager : MonoBehaviour
         ClearHoverPreview();
         HideGridOverlay();
         HideBuildMenu();
-        Time.timeScale = 1f;     // 恢复游戏时间
         // 规划区不会自动开工：提醒玩家去点蓝图指派施工的人
         int unassigned = 0;
         foreach (ConstructionSite s in ConstructionSite.All) if (s != null && s.builders.Count == 0) unassigned++;
@@ -298,6 +302,24 @@ public class BuildManager : MonoBehaviour
         for (int x = origin.x; x < origin.x + size.x; x++)
             for (int y = origin.y; y < origin.y + size.y; y++)
                 SetOverlay(x, y, grid.IsBuildable(x, y) ? OverlayFree : OverlayBusy);
+    }
+
+    // 整张覆盖层按当前占用重画一遍（鼠标悬停预览那几格跳过，免得把预览颜色盖掉）。
+    void RefreshWholeOverlay()
+    {
+        GridManager grid = GridManager.Instance;
+        if (grid == null || _overlayPixels == null) return;
+        HashSet<Vector2Int> hover = new HashSet<Vector2Int>(_hoverCells);
+        for (int x = 0; x < grid.gridWidth; x++)
+            for (int y = 0; y < grid.gridHeight; y++)
+            {
+                if (hover.Count > 0 && hover.Contains(new Vector2Int(x, y))) continue;
+                Color32 c = grid.IsBuildable(x, y) ? OverlayFree : OverlayBusy;
+                int i = y * grid.gridWidth + x;
+                if (_overlayPixels[i].a == c.a && _overlayPixels[i].g == c.g && _overlayPixels[i].r == c.r) continue;   // 颜色没变就不动
+                _overlayPixels[i] = c;
+                _overlayDirty = true;
+            }
     }
 
     void FlushOverlay()

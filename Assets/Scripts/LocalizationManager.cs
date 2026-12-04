@@ -146,6 +146,9 @@ public class LocalizationManager : MonoBehaviour
             // —— 开雾 / 合雾周期（FogCycle）——
             { "fogcycle_hud_open",          ("开雾中 · 距合雾 {0}", "霧開き中 · 閉じるまで {0}") },
             { "fogcycle_hud_closed",        ("合雾中 · 距开雾 {0}", "霧閉じ中 · 開くまで {0}") },
+            { "fogcycle_toast_blocked",      ("雾在翻涌，却找不到能散开的地方", "霧がうねるが、晴れる場所が見つからない") },
+            { "fogcycle_event_blocked",      ("开雾了，但营地四周的雾找不到能散开的地方（被墙、水或建筑堵住了）。", "霧が開く時が来たが、拠点の周りに晴れる場所がない（壁・水・建物で塞がれている）。") },
+            { "region_toast_f11_cycle",      ("开雾计时器管着区域，请用", "霧のタイマーが区域を管理中。使うキー：") },
             { "fogcycle_toast_closing",     ("雾快要合上了", "霧が閉じようとしている") },
             { "fogcycle_event_closing",     ("雾开始合拢——还有 {0} 秒，外面的人快回营地。", "霧が閉じ始めた——あと {0} 秒、外にいる者は拠点へ戻れ。") },
             { "combat_log_fight",   ("{0} 迎战{1}（{2}）", "{0}は{1}に立ち向かう（{2}）") },

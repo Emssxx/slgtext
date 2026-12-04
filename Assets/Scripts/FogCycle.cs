@@ -10,7 +10,7 @@ using TMPro;
 //           MVP 先用固定模板：废弃营地（资源 + 铁桌子，没有敌人），不接 AI 导演。
 //   · 合雾：区域消失，雾盖回去（没采完的资源一起消失）。
 //   · 合雾期间进雾掉理智：由 NpcHealth 负责（雾里每 10 秒 −1，离营地越远越快）。
-//   · 计时用游戏时间（Time.deltaTime）：暂停（timeScale = 0）时不走、开场演出期间不走。
+//   · 计时用游戏时间（Time.deltaTime）：开场演出期间不走；建造模式不暂停（12-04 决定），倒计时照常走。
 //   · 屏幕顶部有一行小倒计时。
 // 场景里不用摆：WorldManager 开局自动建一个。想改时长就在场景里建个空物体挂上本脚本。
 // 测试键：F12 = 马上跳到下一阶段（不用干等 10 分钟）。
@@ -36,6 +36,7 @@ public class FogCycle : MonoBehaviour
 
     float _left;                                      // 这个阶段剩下的秒数
     bool _warned;                                     // 这次开雾已经提醒过快合了
+    bool _failNotified;                               // 这次开雾已经提示过「找不到地方放区域」
     float _retry;                                     // 开雾时没找到地方放区域 → 过一会儿再试
     RegionDirector.Region _region;                    // 这次开雾开出来的区域
     TextMeshProUGUI _hud;                             // 顶部那行倒计时
@@ -77,7 +78,8 @@ public class FogCycle : MonoBehaviour
         if (debugKeys) DebugKeys();
 
         float dt = Time.deltaTime;                    // 游戏时间：暂停时是 0
-        if (IsOpen && _region == null)                // 开雾了但区域还没开出来（地图没准备好等）→ 隔几秒再试
+        RegionDirector rd = RegionDirector.Instance;
+        if (IsOpen && (_region == null || rd == null || !rd.Active.Contains(_region)))   // 开雾了但区域没开出来 / 被弄丢了 → 隔几秒再试
         {
             _retry -= dt;
             if (_retry <= 0f) TryOpenRegion();
@@ -107,6 +109,7 @@ public class FogCycle : MonoBehaviour
         IsOpen = true;
         _left = openSeconds;
         _warned = false;
+        _failNotified = false;                        // 这次开雾还没提示过「放不下」
         _region = null;
         TryOpenRegion();
         Debug.Log("[FogCycle] 开雾，持续 " + openSeconds + " 秒");
@@ -126,10 +129,24 @@ public class FogCycle : MonoBehaviour
     void TryOpenRegion()
     {
         _retry = 5f;                                  // 失败的话 5 秒后再试
+        _region = null;
         RegionDirector d = RegionDirector.Instance;
         WorldState w = World;
         if (d == null || w == null || !TerrainSystem.HasMap) return;
-        if (!d.TrySpawn(RegionType.AbandonedCamp, w, true)) return;
+        if (!d.regionsEnabled) return;                                             // 区域总开关关着：不开
+        if (FogManager.Instance == null || !FogManager.Instance.permanentFog) return;   // 没开永久雾：没有区域这回事
+        if (!d.TrySpawn(RegionType.AbandonedCamp, w, true))
+        {
+            // 放不下（营地四周被墙 / 水 / 建筑堵住等）：这次开雾只提示一次，之后每 5 秒悄悄再试
+            if (!_failNotified)
+            {
+                _failNotified = true;
+                Debug.LogWarning("[FogCycle] 开雾了，但找不到地方放区域，5 秒后再试");
+                if (HudToasts.Instance != null) HudToasts.Instance.Show("fog : blocked", L("fogcycle_toast_blocked"), "");
+                AddEvent(L("fogcycle_event_blocked"));
+            }
+            return;
+        }
         _region = d.Active[d.Active.Count - 1];      // 刚生成的就在列表最后
         _region.endDay = int.MaxValue;               // 不让「按天到期」的旧规则把它提前关掉，由计时器决定
         _region.warned = true;                       // 也不要旧规则那句「快消失了」
@@ -153,7 +170,7 @@ public class FogCycle : MonoBehaviour
         RectTransform rt = t.AddComponent<RectTransform>();
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);   // 顶部居中
         rt.pivot = new Vector2(0.5f, 1f);
-        rt.anchoredPosition = new Vector2(0f, -78f);           // 放在天数下面一点
+        rt.anchoredPosition = new Vector2(0f, -112f);          // 放在天数下面（原来 -78 和「DAY」字样叠在一起，12-04 往下挪）
         rt.sizeDelta = new Vector2(600f, 32f);
         _hud = t.AddComponent<TextMeshProUGUI>();
         _hud.font = UiStyle.Mono;
