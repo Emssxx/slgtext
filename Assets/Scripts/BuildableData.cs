@@ -37,6 +37,13 @@ public class BuildableData : ScriptableObject
         return new Vector2Int(w, h);
     }
 
+    // 带朝向的占地：能转向的建筑朝上 / 朝下（facing = 1 或 3）时宽高对调（3×1 的门竖过来变 1×3）。
+    public Vector2Int FootprintSize(float cellSize, int facing)
+    {
+        Vector2Int s = FootprintSize(cellSize);
+        return rotatable && (facing == 1 || facing == 3) ? new Vector2Int(s.y, s.x) : s;
+    }
+
     [Header("通行")]
     [Tooltip("是否阻挡移动。true=墙（NPC无法穿过，建造后需重新烘焙NavMesh）；false=箱子（可穿过）。")]
     public bool blocksMovement = true;  // 是否阻挡移动 —— 决定建造后挂不挂 NavigationModifier(Not Walkable)
@@ -70,6 +77,49 @@ public class BuildableData : ScriptableObject
     [Header("功能分类（以后扩展）")]
     [Tooltip("建造物类型，方便以后按类型做逻辑（装饰/储物/工作台/防御…）。")]
     public BuildableCategory category = BuildableCategory.Decoration;
+
+    // ============ 数值（方案卡「建筑素材导入与数值」，12-12）============
+    // 这一步只是把数字记下来，功能（耗电、打怪、减速……）在第 2 步接。
+    [Header("数值（方案卡：建筑素材导入与数值）")]
+    [Tooltip("造价：零件几个（资源系统没定，先占位）。可拉长的建造物 = 每一段的价格")]
+    public int costParts = 0;
+    [Tooltip("耐久（0 = 不会被打坏）")]
+    public float maxHp = 0f;
+    [Tooltip("待机耗电（每回合，负数 = 耗电）")]
+    public float powerIdle = 0f;
+    [Tooltip("工作时耗电（机炮开火时；信号稳定器持续工作）")]
+    public float powerActive = 0f;
+    [Tooltip("储电上限（蓄电池）")]
+    public float powerStorage = 0f;
+    [Tooltip("发电量：微风 / 中风 / 大风 / 亚空间风暴（风力发电机）")]
+    public float[] powerByWind = new float[0];
+
+    [Header("放置")]
+    [Tooltip("放置时能按 R 转朝向（右 → 下 → 左 → 上），机炮用")]
+    public bool rotatable = false;
+    [Tooltip("朝上 / 朝下时用的图（放置影子用；空 = 和朝左右一样）")]
+    public Sprite spriteVertical;
+
+    [Header("机炮")]
+    public float turretDamage = 0f;          // 每发伤害
+    public float turretRpm = 0f;             // 每分钟几发
+    public float turretRangeCells = 0f;      // 射程（格）
+    public float turretSpinUp = 0f;          // 预转秒数
+    public int turretAmmoBox = 0;            // 一个弹箱几发
+    public float turretArc = 0f;             // 扇区角度
+    public float turretTurnSpeed = 0f;       // 转速（度 / 秒）
+
+    [Header("倒刺圈")]
+    [Range(0f, 1f)] public float slowPercent = 0f;   // 怪物经过时减速多少（0.5 = 慢一半）
+    public float damagePerSecond = 0f;               // 每秒伤害
+
+    [Header("瞭望塔")]
+    public int standCapacity = 0;            // 能站几个人
+    public float rangeMultiplier = 1f;       // 站上去射程 ×几
+    public bool shootOverWalls = false;      // 能越过沙墙射击
+
+    [Header("沙墙")]
+    public bool blocksShots = false;         // 挡射击线
 }
 
 // 材料消耗：建造需要的一种材料 + 数量（以后接 craft/物品系统）。

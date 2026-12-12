@@ -72,9 +72,11 @@ public class CampProps : MonoBehaviour
         // 占地（小格）：宽 = 图有多宽；深 = 横放 / 竖放各自的深度
         Vector2Int slot = z.SlotSize;
         float depthTiles = containerVertical ? depthVertical : depthHorizontal;
+        // 12-13：占地（也就是挡路的碰撞体）要盖住整张图，NPC 才不会走进贴图里——深度至少 = 图的高度
+        int depthCells = Mathf.Max(Mathf.RoundToInt(depthTiles * GridManager.Subdivision), Mathf.CeilToInt(sprite.bounds.size.y / g.cellSize - 0.25f));
         Vector2Int size = new Vector2Int(
             Mathf.Max(1, Mathf.RoundToInt(sprite.bounds.size.x / g.cellSize)),
-            Mathf.Max(1, Mathf.RoundToInt(depthTiles * GridManager.Subdivision)));
+            Mathf.Max(1, depthCells));
         int left = z.Origin.x + slot.x, right = z.Origin.x + z.Size.x - slot.x - size.x;   // 围墙里面最左 / 最右能放的位置
         int top = z.Origin.y + z.Size.y - slot.y - size.y, bottom = z.Origin.y + slot.y;   // 最上 / 最下
         Vector2Int[] tries = { new Vector2Int(left, top), new Vector2Int(right, top), new Vector2Int(left, bottom), new Vector2Int(right, bottom) };
@@ -100,17 +102,19 @@ public class CampProps : MonoBehaviour
         go.transform.position = center + new Vector3(0f, -depth * 0.5f, 0f);   // 图的轴心在箱底：放在占地的下沿
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = sprite;
-        sr.sortingOrder = 0;                                  // 和别的建筑同层（NPC 是 1，画在它上面）
+        sr.sortingOrder = BuildManager.YSortOrder;            // 12-13：和 NPC / 建筑同层，按 Y 前后遮挡（越靠下越在前）
+        sr.spriteSortPoint = SpriteSortPoint.Pivot;           // 按箱底（轴心）比前后，不按图片中心
 
         if (!containerBlocksMovement) return;
         // 挡路：一个看不见的方块标成"不能走"，然后重新烘焙导航网格（和 TerrainSystem 标水面的做法一样）
         GameObject nav = new GameObject("ContainerNav");
         nav.layer = 2;                                        // Ignore Raycast：不挡鼠标点击
         nav.transform.SetParent(go.transform, false);
-        nav.transform.position = center;
+        Bounds art = sr.bounds;                               // 12-13：碰撞体 = 贴图实际大小（不再按占地格子算，免得比图小）
+        nav.transform.position = new Vector3(art.center.x, art.center.y, center.z);
         BoxCollider2D box = nav.AddComponent<BoxCollider2D>();
         box.isTrigger = true;                                 // 触发器：不会把人弹开
-        box.size = new Vector2(size.x * g.cellSize, depth);
+        box.size = new Vector2(art.size.x, art.size.y);
         NavMeshModifier mod = nav.AddComponent<NavMeshModifier>();
         mod.overrideArea = true;
         mod.area = 1;                                         // 1 = Not Walkable

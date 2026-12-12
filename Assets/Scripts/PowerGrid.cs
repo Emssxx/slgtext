@@ -303,7 +303,7 @@ public static class PowerGrid
         }
         if (Vector3.Distance(a.transform.position, b.transform.position) > MaxLinkLength)
             return LanguageGuard.Pick("太远了，电线最长 " + MaxLinkCells + " 格。", "遠すぎる。電線は最長 " + MaxLinkCells + " マスまで。");
-        Link nl = new Link { a = a, b = b, line = CreateLine() };
+        Link nl = new Link { a = a, b = b, line = CreateLine(IsHeavy(a) || IsHeavy(b)) };
         _links.Add(nl);
         _dirty = true;
         RefreshLines();
@@ -386,31 +386,108 @@ public static class PowerGrid
 
     // ============ 电线的画法 ============
 
-    static LineRenderer CreateLine()
+    // 12-12 换成设计部的电线图（提示单「建造物素材导入 · 电线规则」）：
+    //   · 用电线图中间一段当平铺贴图（Wire_Single 单根 / Wire_Double 双股），沿线重复，不拉伸——越长重复越多次；
+    //   · 线会下垂：下垂量 = 两点距离 × 0.12（最多 0.6），用 12 个点画成弧线；
+    //   · 接到发电机 / 终端机这类大设备用双股，其他用单根；
+    //   · 接线点按设备的图来定（WireAnchor）；断电时线压暗 30%。
+    const string WireArt = "BuildingArt/Wire/";
+    const int WirePoints = 12;               // 弧线用几个点
+    const float SagPerUnit = 0.12f, MaxSag = 0.6f;
+    static Material _matSingle, _matDouble;
+
+    // 双股线：接发电机 / 终端机（大功率设备）。机炮以后接电时也算。
+    static bool IsHeavy(PowerNode n) => n != null && (n.kind == PowerNodeKind.Turbine || n.kind == PowerNodeKind.Terminal);
+
+    // 电线图 → 材质（只建一次）。图缺了就退回原来的纯色线。
+    static Material WireMaterial(bool heavy)
     {
-        GameObject go = new GameObject("PowerWire");
+        Material m = heavy ? _matDouble : _matSingle;
+        if (m != null) return m;
+        Texture2D tex = Resources.Load<Texture2D>(WireArt + (heavy ? "Wire_Double" : "Wire_Single"));
+        m = new Material(Shader.Find("Sprites/Default"));
+        if (tex != null) { tex.wrapMode = TextureWrapMode.Repeat; m.mainTexture = tex; }
+        if (heavy) _matDouble = m; else _matSingle = m;
+        return m;
+    }
+
+    static LineRenderer CreateLine(bool heavy)
+    {
+        GameObject go = new GameObject(heavy ? "PowerWire_Double" : "PowerWire_Single");
         LineRenderer lr = go.AddComponent<LineRenderer>();
-        if (_lineMat == null) _lineMat = new Material(Shader.Find("Sprites/Default"));
-        lr.material = _lineMat;
-        lr.positionCount = 2;
-        lr.startWidth = lr.endWidth = 0.07f;
-        lr.sortingOrder = 2;
+        Material m = WireMaterial(heavy);
+        lr.material = m;
+        lr.positionCount = WirePoints;
+        bool art = m.mainTexture != null;
+        if (art)
+        {
+            // 单根线芯粗 0.04；贴图上下有留白，所以整条线宽按贴图高度换算
+            Texture t = m.mainTexture;
+            float unitPerPx = 0.04f / 34f;                             // 原图一股线约 34 像素 = 0.04 单位
+            lr.startWidth = lr.endWidth = t.height * unitPerPx;
+            lr.textureMode = LineTextureMode.Tile;                     // 沿线平铺，不拉伸
+            lr.textureScale = new Vector2(1f / (t.width * unitPerPx), 1f);   // 一段贴图在世界里多长
+        }
+        else lr.startWidth = lr.endWidth = 0.07f;
+        lr.numCapVertices = 0;
+        lr.sortingOrder = 5;                                           // 在设备之上（设备 0～1），雾（100）之下
         lr.useWorldSpace = true;
         return lr;
     }
 
-    // 有电的电网：黄色；没电：灰色。
+    // 设备上的接线点（相对设备中心，单位）。按设计部提示单：
+    //   风力发电机 = 塔身离地 0.5（电表盒）；蓄电池 = 右侧红色接线头；其他先接在中心。
+    static Vector3 WireAnchor(PowerNode n)
+    {
+        Vector3 p = n.transform.position;
+        switch (n.kind)
+        {
+            case PowerNodeKind.Turbine: return p + new Vector3(0f, 0.5f, 0f);
+            case PowerNodeKind.Battery: return p + new Vector3(0.37f, 0.18f, 0f);
+            case PowerNodeKind.Terminal: return BottomLeft(n.gameObject, p);   // 12-13 用户定：AI 终端机接在左下角
+            default: return p;
+        }
+    }
+
+    // 建筑图的左下角（所有图层合起来的外框，往里收一点，让线头搭在机身上）
+    static Vector3 BottomLeft(GameObject go, Vector3 fallback)
+    {
+        bool any = false;
+        Bounds b = default(Bounds);
+        foreach (SpriteRenderer sr in go.GetComponentsInChildren<SpriteRenderer>())
+        {
+            if (sr == null || !sr.enabled || sr.sprite == null) continue;
+            if (!any) { b = sr.bounds; any = true; } else b.Encapsulate(sr.bounds);
+        }
+        if (!any) return fallback;
+        const float inset = 0.08f;
+        return new Vector3(b.min.x + inset, b.min.y + inset, fallback.z);
+    }
+
+    // 有电：原色；没电：压暗 30%。电线下垂成弧线。
     static void RefreshLines()
     {
         Rebuild();
         foreach (Link l in _links)
         {
             if (l.line == null || l.a == null || l.b == null) continue;
-            l.line.SetPosition(0, l.a.transform.position);
-            l.line.SetPosition(1, l.b.transform.position);
+            Vector3 a = WireAnchor(l.a), b = WireAnchor(l.b);
+            // 左边的点在前，贴图方向一致
+            if (b.x < a.x) { Vector3 t = a; a = b; b = t; }
+            float sag = Mathf.Min(MaxSag, Vector3.Distance(a, b) * SagPerUnit);
+            if (l.line.positionCount != WirePoints) l.line.positionCount = WirePoints;
+            for (int i = 0; i < WirePoints; i++)
+            {
+                float k = i / (float)(WirePoints - 1);
+                Vector3 p = Vector3.Lerp(a, b, k);
+                p.y -= sag * 4f * k * (1f - k);                         // 抛物线：中间垂得最低
+                l.line.SetPosition(i, p);
+            }
             Network n = l.a.network;
             bool live = n != null && (n.Stored > 0.01f || n.Produced > 0f);
-            Color c = live ? new Color(1f, 0.85f, 0.3f, 0.9f) : new Color(0.55f, 0.55f, 0.6f, 0.8f);
+            bool art = l.line.sharedMaterial != null && l.line.sharedMaterial.mainTexture != null;
+            Color c = art ? (live ? Color.white : new Color(0.7f, 0.7f, 0.7f, 1f))   // 电线图：断电压暗 30%
+                          : (live ? new Color(1f, 0.85f, 0.3f, 0.9f) : new Color(0.55f, 0.55f, 0.6f, 0.8f));
             l.line.startColor = l.line.endColor = c;
         }
     }

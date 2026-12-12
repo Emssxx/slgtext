@@ -396,6 +396,9 @@ public class TerrainSystem : MonoBehaviour
     }
 
     // 镜头按 Y 轴排序：同一排序层里越靠下越在前（树 / 石头 / 矿石和 NPC 都在第 1 层）。
+    // 注意：URP 2D 渲染器不看镜头上的这个设置，真正起作用的是渲染器资源
+    //   Assets/setting/New Universal Render Pipeline Asset_Renderer.asset 里的 Transparency Sort Mode
+    //   （12-13 改成 Custom Axis (0,1,0)）。这里留着，换回旧管线时也能用。
     void SetupSorting()
     {
         if (!ySortWithNpcs) return;

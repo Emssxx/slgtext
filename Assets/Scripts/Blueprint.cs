@@ -24,12 +24,13 @@ public class BlueprintItem
     public string buildId;
     public Vector2Int origin;                    // 占地左下角那一格（小格）
     public Vector2Int size = Vector2Int.one;     // 占地大小（小格）
+    public int facing;                           // 朝向（能转向的建筑用，如机炮）：0 右、1 下、2 左、3 上
 
     // 占地中心那一格（BuildManager.PlaceBlueprint 要传中心格，它会按大小算回左下角）
     public Vector2Int Center => new Vector2Int(origin.x + (size.x - 1) / 2, origin.y + (size.y - 1) / 2);
     public bool Contains(Vector2Int c) => c.x >= origin.x && c.x < origin.x + size.x && c.y >= origin.y && c.y < origin.y + size.y;
     public bool Overlaps(Vector2Int o, Vector2Int s) => o.x < origin.x + size.x && origin.x < o.x + s.x && o.y < origin.y + size.y && origin.y < o.y + s.y;
-    public BlueprintItem Clone() => new BlueprintItem { buildId = buildId, origin = origin, size = size };
+    public BlueprintItem Clone() => new BlueprintItem { buildId = buildId, origin = origin, size = size, facing = facing };
 }
 
 public class Blueprint
@@ -427,14 +428,14 @@ public class BlueprintSystem : MonoBehaviour
             BuildableData d = FindData(it.buildId);
             string where = g.CellToLabel(it.Center.x, it.Center.y);
             if (d == null) { skipped.Add(it.buildId + "（" + where + "）"); continue; }
-            Vector2Int size = d.FootprintSize(g.cellSize);
+            Vector2Int size = d.FootprintSize(g.cellSize, it.facing);   // 能转向的建筑按朝向算占地
             if (!ProgressionRules.IsBuildableUnlocked(d, out _) || !g.IsAreaBuildable(it.origin, size))
             {
                 skipped.Add(d.LocalizedName + "（" + where + "）");
                 continue;
             }
             Vector2Int center = new Vector2Int(it.origin.x + (size.x - 1) / 2, it.origin.y + (size.y - 1) / 2);
-            ConstructionSite site = bm.PlaceBlueprint(d, center);
+            ConstructionSite site = bm.PlaceBlueprint(d, center, it.facing);   // 按蓝图里选的朝向摆（机炮）
             if (site == null) { skipped.Add(d.LocalizedName + "（" + where + "）"); continue; }
             site.blueprintId = bp.id;
             site.foremanId = bp.foremanId;

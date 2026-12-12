@@ -1,0 +1,2210 @@
+fileFormatVersion: 2
+guid: 9e4d2f64c1679c94eac1748d46df1fad
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 4650516485691727730
+    second: Turret_ABA61A_Barrel2_0
+  - first:
+      213: 8734636264941971815
+    second: Turret_ABA61A_Barrel2_1
+  - first:
+      213: 4877721923541443785
+    second: Turret_ABA61A_Barrel2_2
+  - first:
+      213: 7941975790740784316
+    second: Turret_ABA61A_Barrel2_3
+  - first:
+      213: 3771097010902190630
+    second: Turret_ABA61A_Barrel2_4
+  - first:
+      213: -9030712152421161559
+    second: Turret_ABA61A_Barrel2_5
+  - first:
+      213: 7215820369141566061
+    second: Turret_ABA61A_Barrel2_6
+  - first:
+      213: 1490638835796464247
+    second: Turret_ABA61A_Barrel2_7
+  - first:
+      213: 220922987683987052
+    second: Turret_ABA61A_Barrel2_8
+  - first:
+      213: -4838821607211230089
+    second: Turret_ABA61A_Barrel2_9
+  - first:
+      213: 2187662581686682153
+    second: Turret_ABA61A_Barrel2_10
+  - first:
+      213: 7292437653952082291
+    second: Turret_ABA61A_Barrel2_11
+  - first:
+      213: 4861602250756402851
+    second: Turret_ABA61A_Barrel2_12
+  - first:
+      213: 4971390753558762623
+    second: Turret_ABA61A_Barrel2_13
+  - first:
+      213: -6343906133135857831
+    second: Turret_ABA61A_Barrel2_14
+  - first:
+      213: -5483757637748022791
+    second: Turret_ABA61A_Barrel2_15
+  - first:
+      213: -4016487613950854980
+    second: Turret_ABA61A_Barrel2_16
+  - first:
+      213: -1594419670469355965
+    second: Turret_ABA61A_Barrel2_17
+  - first:
+      213: 4732105513786301477
+    second: Turret_ABA61A_Barrel2_18
+  - first:
+      213: -6421921032545570217
+    second: Turret_ABA61A_Barrel2_19
+  - first:
+      213: 275027851124331848
+    second: Turret_ABA61A_Barrel2_20
+  - first:
+      213: -8923577910301136799
+    second: Turret_ABA61A_Barrel2_21
+  - first:
+      213: -8121308985011694608
+    second: Turret_ABA61A_Barrel2_22
+  - first:
+      213: -3359429521827727671
+    second: Turret_ABA61A_Barrel2_23
+  - first:
+      213: -6422867855827645462
+    second: Turret_ABA61A_Barrel2_24
+  - first:
+      213: 5328983606526661922
+    second: Turret_ABA61A_Barrel2_25
+  - first:
+      213: 9177697649780266109
+    second: Turret_ABA61A_Barrel2_26
+  - first:
+      213: -7185612810608997667
+    second: Turret_ABA61A_Barrel2_27
+  - first:
+      213: 6821373060617539812
+    second: Turret_ABA61A_Barrel2_28
+  - first:
+      213: 5967540703497122042
+    second: Turret_ABA61A_Barrel2_29
+  - first:
+      213: -475132577208859691
+    second: Turret_ABA61A_Barrel2_30
+  - first:
+      213: -2108958102287293245
+    second: Turret_ABA61A_Barrel2_31
+  - first:
+      213: -731097866796616590
+    second: Turret_ABA61A_Barrel2_32
+  - first:
+      213: -2787733177607490693
+    second: Turret_ABA61A_Barrel2_33
+  - first:
+      213: 5032897472242281370
+    second: Turret_ABA61A_Barrel2_34
+  - first:
+      213: 4432800760001775869
+    second: Turret_ABA61A_Barrel2_35
+  - first:
+      213: 6522310784061057207
+    second: Turret_ABA61A_Barrel2_36
+  - first:
+      213: -1997079675374382701
+    second: Turret_ABA61A_Barrel2_37
+  - first:
+      213: 8651340296563720758
+    second: Turret_ABA61A_Barrel2_38
+  - first:
+      213: 8740299800832711047
+    second: Turret_ABA61A_Barrel2_39
+  - first:
+      213: 1061070771590291918
+    second: Turret_ABA61A_Barrel2_40
+  - first:
+      213: 5190041030987000506
+    second: Turret_ABA61A_Barrel2_41
+  - first:
+      213: 2550854843529340515
+    second: Turret_ABA61A_Barrel2_42
+  - first:
+      213: -2187643464637362233
+    second: Turret_ABA61A_Barrel2_43
+  - first:
+      213: -4038666969675014013
+    second: Turret_ABA61A_Barrel2_44
+  - first:
+      213: 1461975703307827763
+    second: Turret_ABA61A_Barrel2_45
+  - first:
+      213: -3335159786585251648
+    second: Turret_ABA61A_Barrel2_46
+  - first:
+      213: -7163742334158626410
+    second: Turret_ABA61A_Barrel2_47
+  - first:
+      213: -1760531334238278106
+    second: Turret_ABA61A_Barrel2_48
+  - first:
+      213: -9050271578477319362
+    second: Turret_ABA61A_Barrel2_49
+  - first:
+      213: 1569602318649576327
+    second: Turret_ABA61A_Barrel2_50
+  - first:
+      213: 1572972691726427010
+    second: Turret_ABA61A_Barrel2_51
+  - first:
+      213: 2371617685130088879
+    second: Turret_ABA61A_Barrel2_52
+  - first:
+      213: -4514561163595887163
+    second: Turret_ABA61A_Barrel2_53
+  - first:
+      213: 2493983487912222440
+    second: Turret_ABA61A_Barrel2_54
+  - first:
+      213: 4501534399662280142
+    second: Turret_ABA61A_Barrel2_55
+  - first:
+      213: -6976224676744575005
+    second: Turret_ABA61A_Barrel2_56
+  - first:
+      213: -7036919334364153656
+    second: Turret_ABA61A_Barrel2_57
+  - first:
+      213: 1547913765204788044
+    second: Turret_ABA61A_Barrel2_58
+  - first:
+      213: -6397259208805483008
+    second: Turret_ABA61A_Barrel2_59
+  - first:
+      213: 7279049659276359955
+    second: Turret_ABA61A_Barrel2_60
+  - first:
+      213: -6147514741768784235
+    second: Turret_ABA61A_Barrel2_61
+  - first:
+      213: -8769854098177114430
+    second: Turret_ABA61A_Barrel2_62
+  - first:
+      213: -6252808759015011683
+    second: Turret_ABA61A_Barrel2_63
+  - first:
+      213: -3651977337826109599
+    second: Turret_ABA61A_Barrel2_64
+  - first:
+      213: 8393690260491909773
+    second: Turret_ABA61A_Barrel2_65
+  - first:
+      213: 760431812307556015
+    second: Turret_ABA61A_Barrel2_66
+  - first:
+      213: -7269138595735609805
+    second: Turret_ABA61A_Barrel2_67
+  - first:
+      213: 5921278456490600837
+    second: Turret_ABA61A_Barrel2_68
+  - first:
+      213: -1447569674136410412
+    second: Turret_ABA61A_Barrel2_69
+  - first:
+      213: 980590277333297879
+    second: Turret_ABA61A_Barrel2_70
+  - first:
+      213: -238898180027258657
+    second: Turret_ABA61A_Barrel2_71
+  - first:
+      213: -2820422059098522112
+    second: Turret_ABA61A_Barrel2_72
+  - first:
+      213: 1810488749099030594
+    second: Turret_ABA61A_Barrel2_73
+  - first:
+      213: -153755400647542230
+    second: Turret_ABA61A_Barrel2_74
+  - first:
+      213: 5419626290232937666
+    second: Turret_ABA61A_Barrel2_75
+  - first:
+      213: -5058337485221070238
+    second: Turret_ABA61A_Barrel2_76
+  - first:
+      213: -5343872357518216079
+    second: Turret_ABA61A_Barrel2_77
+  - first:
+      213: 2110063768633246009
+    second: Turret_ABA61A_Barrel2_78
+  - first:
+      213: 2495445742774501055
+    second: Turret_ABA61A_Barrel2_79
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 1
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 1116
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_0
+      rect:
+        serializedVersion: 2
+        x: 4
+        y: 148
+        width: 40
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 27fd0cfaa14f98040800000000000000
+      internalID: 4650516485691727730
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_1
+      rect:
+        serializedVersion: 2
+        x: 29
+        y: 145
+        width: 22
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7696c16a769a73970800000000000000
+      internalID: 8734636264941971815
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_2
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 154
+        width: 25
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c4a2d50f3621b340800000000000000
+      internalID: 4877721923541443785
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_3
+      rect:
+        serializedVersion: 2
+        x: 62
+        y: 160
+        width: 10
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb44bdd37e0973e60800000000000000
+      internalID: 7941975790740784316
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_4
+      rect:
+        serializedVersion: 2
+        x: 176
+        y: 146
+        width: 17
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 62acc5450c0a55430800000000000000
+      internalID: 3771097010902190630
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_5
+      rect:
+        serializedVersion: 2
+        x: 177
+        y: 125
+        width: 26
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a52226e4277ca280800000000000000
+      internalID: -9030712152421161559
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_6
+      rect:
+        serializedVersion: 2
+        x: 189
+        y: 136
+        width: 37
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d6a06b9056eb32460800000000000000
+      internalID: 7215820369141566061
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_7
+      rect:
+        serializedVersion: 2
+        x: 243
+        y: 124
+        width: 54
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 772dc089f10dfa410800000000000000
+      internalID: 1490638835796464247
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_8
+      rect:
+        serializedVersion: 2
+        x: 299
+        y: 33
+        width: 148
+        height: 131
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c6e3f9b6940e01300800000000000000
+      internalID: 220922987683987052
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_9
+      rect:
+        serializedVersion: 2
+        x: 494
+        y: 144
+        width: 26
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77c90baa26d09dcb0800000000000000
+      internalID: -4838821607211230089
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_10
+      rect:
+        serializedVersion: 2
+        x: 118
+        y: 117
+        width: 17
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 92249ddf6832c5e10800000000000000
+      internalID: 2187662581686682153
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_11
+      rect:
+        serializedVersion: 2
+        x: 445
+        y: 143
+        width: 22
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3713f76c861f33560800000000000000
+      internalID: 7292437653952082291
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_12
+      rect:
+        serializedVersion: 2
+        x: 463
+        y: 145
+        width: 33
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3ae239b3d71e77340800000000000000
+      internalID: 4861602250756402851
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_13
+      rect:
+        serializedVersion: 2
+        x: 537
+        y: 151
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f7418810d8dedf440800000000000000
+      internalID: 4971390753558762623
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_14
+      rect:
+        serializedVersion: 2
+        x: 561
+        y: 125
+        width: 32
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 957e30ebbfae5f7a0800000000000000
+      internalID: -6343906133135857831
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_15
+      rect:
+        serializedVersion: 2
+        x: 590
+        y: 130
+        width: 8
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f1a1bf8b77c5e3b0800000000000000
+      internalID: -5483757637748022791
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_16
+      rect:
+        serializedVersion: 2
+        x: 595
+        y: 130
+        width: 14
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb8f3bd9bc19248c0800000000000000
+      internalID: -4016487613950854980
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_17
+      rect:
+        serializedVersion: 2
+        x: 681
+        y: 52
+        width: 119
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 34657ced1cb7fd9e0800000000000000
+      internalID: -1594419670469355965
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_18
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 26
+        width: 118
+        height: 122
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 52c56ec94e0dba140800000000000000
+      internalID: 4732105513786301477
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_19
+      rect:
+        serializedVersion: 2
+        x: 127
+        y: 81
+        width: 43
+        height: 65
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 752f28f78d0c0e6a0800000000000000
+      internalID: -6421921032545570217
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_20
+      rect:
+        serializedVersion: 2
+        x: 130
+        y: 126
+        width: 15
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 845da999f5811d300800000000000000
+      internalID: 275027851124331848
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_21
+      rect:
+        serializedVersion: 2
+        x: 164
+        y: 55
+        width: 45
+        height: 87
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1686af27b25192480800000000000000
+      internalID: -8923577910301136799
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_22
+      rect:
+        serializedVersion: 2
+        x: 389
+        y: 37
+        width: 68
+        height: 100
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f39035b1805b4f80800000000000000
+      internalID: -8121308985011694608
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_23
+      rect:
+        serializedVersion: 2
+        x: 544
+        y: 131
+        width: 21
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c67f7f16a8e061d0800000000000000
+      internalID: -3359429521827727671
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_24
+      rect:
+        serializedVersion: 2
+        x: 606
+        y: 128
+        width: 10
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aeb4e1607b36dd6a0800000000000000
+      internalID: -6422867855827645462
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_25
+      rect:
+        serializedVersion: 2
+        x: 613
+        y: 34
+        width: 76
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 225d6e02b5a54f940800000000000000
+      internalID: 5328983606526661922
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_26
+      rect:
+        serializedVersion: 2
+        x: 812
+        y: 134
+        width: 6
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d74171f036bbd5f70800000000000000
+      internalID: 9177697649780266109
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_27
+      rect:
+        serializedVersion: 2
+        x: 848
+        y: 135
+        width: 7
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dda87224833974c90800000000000000
+      internalID: -7185612810608997667
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_28
+      rect:
+        serializedVersion: 2
+        x: 882
+        y: 37
+        width: 57
+        height: 99
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4e0178e48a26aae50800000000000000
+      internalID: 6821373060617539812
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_29
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 322
+        height: 134
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af071a607a6f0d250800000000000000
+      internalID: 5967540703497122042
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_30
+      rect:
+        serializedVersion: 2
+        x: 293
+        y: 61
+        width: 35
+        height: 70
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5d3004a307df769f0800000000000000
+      internalID: -475132577208859691
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_31
+      rect:
+        serializedVersion: 2
+        x: 431
+        y: 80
+        width: 34
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3c4ebfa97c97bb2e0800000000000000
+      internalID: -2108958102287293245
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_32
+      rect:
+        serializedVersion: 2
+        x: 443
+        y: 31
+        width: 81
+        height: 93
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 274ba891d5e9ad5f0800000000000000
+      internalID: -731097866796616590
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_33
+      rect:
+        serializedVersion: 2
+        x: 535
+        y: 81
+        width: 82
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b73722ce17bff49d0800000000000000
+      internalID: -2787733177607490693
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_34
+      rect:
+        serializedVersion: 2
+        x: 602
+        y: 88
+        width: 22
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a9b66f7e59178d540800000000000000
+      internalID: 5032897472242281370
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_35
+      rect:
+        serializedVersion: 2
+        x: 610
+        y: 88
+        width: 15
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df8ccf32ec8748d30800000000000000
+      internalID: 4432800760001775869
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_36
+      rect:
+        serializedVersion: 2
+        x: 815
+        y: 101
+        width: 7
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7b8a8a6f917e38a50800000000000000
+      internalID: 6522310784061057207
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_37
+      rect:
+        serializedVersion: 2
+        x: 823
+        y: 95
+        width: 24
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3915821cd92f844e0800000000000000
+      internalID: -1997079675374382701
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_38
+      rect:
+        serializedVersion: 2
+        x: 910
+        y: 51
+        width: 86
+        height: 82
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 63204b7b92cbf0870800000000000000
+      internalID: 8651340296563720758
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_39
+      rect:
+        serializedVersion: 2
+        x: 359
+        y: 13
+        width: 9
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7891d0b5c58cb4970800000000000000
+      internalID: 8740299800832711047
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_40
+      rect:
+        serializedVersion: 2
+        x: 365
+        y: 14
+        width: 7
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec16036be3ea9be00800000000000000
+      internalID: 1061070771590291918
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_41
+      rect:
+        serializedVersion: 2
+        x: 369
+        y: 10
+        width: 7
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: abaaea5d1dab60840800000000000000
+      internalID: 5190041030987000506
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_42
+      rect:
+        serializedVersion: 2
+        x: 424
+        y: 28
+        width: 16
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 366a62617f4766320800000000000000
+      internalID: 2550854843529340515
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_43
+      rect:
+        serializedVersion: 2
+        x: 427
+        y: 28
+        width: 14
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7cfc51b0cdde3a1e0800000000000000
+      internalID: -2187643464637362233
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_44
+      rect:
+        serializedVersion: 2
+        x: 435
+        y: 31
+        width: 13
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 380ea62f9c5c3f7c0800000000000000
+      internalID: -4038666969675014013
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_45
+      rect:
+        serializedVersion: 2
+        x: 450
+        y: 6
+        width: 7
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33a3ae1082bf94410800000000000000
+      internalID: 1461975703307827763
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_46
+      rect:
+        serializedVersion: 2
+        x: 455
+        y: 6
+        width: 14
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c02b6338d127b1d0800000000000000
+      internalID: -3335159786585251648
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_47
+      rect:
+        serializedVersion: 2
+        x: 461
+        y: 7
+        width: 15
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6912c0e5d46459c90800000000000000
+      internalID: -7163742334158626410
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_48
+      rect:
+        serializedVersion: 2
+        x: 470
+        y: 11
+        width: 23
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 62e68c644165197e0800000000000000
+      internalID: -1760531334238278106
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_49
+      rect:
+        serializedVersion: 2
+        x: 487
+        y: 11
+        width: 34
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e3bab0423f9f66280800000000000000
+      internalID: -9050271578477319362
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_50
+      rect:
+        serializedVersion: 2
+        x: 538
+        y: 30
+        width: 53
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 78bccb12ef858c510800000000000000
+      internalID: 1569602318649576327
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_51
+      rect:
+        serializedVersion: 2
+        x: 539
+        y: 11
+        width: 6
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2836eb3445254d510800000000000000
+      internalID: 1572972691726427010
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_52
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 13
+        width: 6
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa1963128bda9e020800000000000000
+      internalID: 2371617685130088879
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_53
+      rect:
+        serializedVersion: 2
+        x: 560
+        y: 12
+        width: 19
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5cdc7177a8e0951c0800000000000000
+      internalID: -4514561163595887163
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_54
+      rect:
+        serializedVersion: 2
+        x: 578
+        y: 11
+        width: 10
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8ee92b0c4c86c9220800000000000000
+      internalID: 2493983487912222440
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_55
+      rect:
+        serializedVersion: 2
+        x: 581
+        y: 30
+        width: 15
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ecd4214bfa9a87e30800000000000000
+      internalID: 4501534399662280142
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_56
+      rect:
+        serializedVersion: 2
+        x: 585
+        y: 11
+        width: 9
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e7435d3e987f2f90800000000000000
+      internalID: -6976224676744575005
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_57
+      rect:
+        serializedVersion: 2
+        x: 586
+        y: 30
+        width: 12
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8c8752a0627d75e90800000000000000
+      internalID: -7036919334364153656
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_58
+      rect:
+        serializedVersion: 2
+        x: 593
+        y: 34
+        width: 10
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c4308f54e5b4b7510800000000000000
+      internalID: 1547913765204788044
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_59
+      rect:
+        serializedVersion: 2
+        x: 593
+        y: 12
+        width: 10
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00e7d0bc4ae5837a0800000000000000
+      internalID: -6397259208805483008
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_60
+      rect:
+        serializedVersion: 2
+        x: 602
+        y: 15
+        width: 29
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 319789b5911640560800000000000000
+      internalID: 7279049659276359955
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_61
+      rect:
+        serializedVersion: 2
+        x: 625
+        y: 10
+        width: 13
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 596f46dc9e3afaaa0800000000000000
+      internalID: -6147514741768784235
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_62
+      rect:
+        serializedVersion: 2
+        x: 676
+        y: 33
+        width: 13
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ce362299283b4680800000000000000
+      internalID: -8769854098177114430
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_63
+      rect:
+        serializedVersion: 2
+        x: 699
+        y: 10
+        width: 21
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9a857eff8f8939a0800000000000000
+      internalID: -6252808759015011683
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_64
+      rect:
+        serializedVersion: 2
+        x: 707
+        y: 14
+        width: 24
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1671913d5f1915dc0800000000000000
+      internalID: -3651977337826109599
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_65
+      rect:
+        serializedVersion: 2
+        x: 729
+        y: 16
+        width: 6
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8ab64bf1d06c7470800000000000000
+      internalID: 8393690260491909773
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_66
+      rect:
+        serializedVersion: 2
+        x: 733
+        y: 15
+        width: 8
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa69f7054b89d8a00800000000000000
+      internalID: 760431812307556015
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_67
+      rect:
+        serializedVersion: 2
+        x: 740
+        y: 16
+        width: 25
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33ed812f5f4de1b90800000000000000
+      internalID: -7269138595735609805
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_68
+      rect:
+        serializedVersion: 2
+        x: 746
+        y: 31
+        width: 21
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 589ab47426b9c2250800000000000000
+      internalID: 5921278456490600837
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_69
+      rect:
+        serializedVersion: 2
+        x: 760
+        y: 37
+        width: 24
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d6a8790d0339ebe0800000000000000
+      internalID: -1447569674136410412
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_70
+      rect:
+        serializedVersion: 2
+        x: 781
+        y: 12
+        width: 14
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7da27ae69a1cb9d00800000000000000
+      internalID: 980590277333297879
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_71
+      rect:
+        serializedVersion: 2
+        x: 786
+        y: 50
+        width: 16
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fd8ecf9fe534facf0800000000000000
+      internalID: -238898180027258657
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_72
+      rect:
+        serializedVersion: 2
+        x: 806
+        y: 12
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00eb1ca9419dbd8d0800000000000000
+      internalID: -2820422059098522112
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_73
+      rect:
+        serializedVersion: 2
+        x: 816
+        y: 49
+        width: 8
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 24893e7cce5202910800000000000000
+      internalID: 1810488749099030594
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_74
+      rect:
+        serializedVersion: 2
+        x: 830
+        y: 12
+        width: 24
+        height: 62
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a2afa1a1740cdddf0800000000000000
+      internalID: -153755400647542230
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_75
+      rect:
+        serializedVersion: 2
+        x: 907
+        y: 3
+        width: 15
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ccc3b48561663b40800000000000000
+      internalID: 5419626290232937666
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_76
+      rect:
+        serializedVersion: 2
+        x: 921
+        y: 8
+        width: 8
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 26afa5f7bdc2dc9b0800000000000000
+      internalID: -5058337485221070238
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_77
+      rect:
+        serializedVersion: 2
+        x: 929
+        y: 11
+        width: 6
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 174f8156760c6d5b0800000000000000
+      internalID: -5343872357518216079
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_78
+      rect:
+        serializedVersion: 2
+        x: 935
+        y: 13
+        width: 30
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9318ec661d3784d10800000000000000
+      internalID: 2110063768633246009
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Turret_ABA61A_Barrel2_79
+      rect:
+        serializedVersion: 2
+        x: 964
+        y: 17
+        width: 19
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fbeb55e7eaa91a220800000000000000
+      internalID: 2495445742774501055
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Turret_ABA61A_Barrel2_0: 4650516485691727730
+      Turret_ABA61A_Barrel2_1: 8734636264941971815
+      Turret_ABA61A_Barrel2_10: 2187662581686682153
+      Turret_ABA61A_Barrel2_11: 7292437653952082291
+      Turret_ABA61A_Barrel2_12: 4861602250756402851
+      Turret_ABA61A_Barrel2_13: 4971390753558762623
+      Turret_ABA61A_Barrel2_14: -6343906133135857831
+      Turret_ABA61A_Barrel2_15: -5483757637748022791
+      Turret_ABA61A_Barrel2_16: -4016487613950854980
+      Turret_ABA61A_Barrel2_17: -1594419670469355965
+      Turret_ABA61A_Barrel2_18: 4732105513786301477
+      Turret_ABA61A_Barrel2_19: -6421921032545570217
+      Turret_ABA61A_Barrel2_2: 4877721923541443785
+      Turret_ABA61A_Barrel2_20: 275027851124331848
+      Turret_ABA61A_Barrel2_21: -8923577910301136799
+      Turret_ABA61A_Barrel2_22: -8121308985011694608
+      Turret_ABA61A_Barrel2_23: -3359429521827727671
+      Turret_ABA61A_Barrel2_24: -6422867855827645462
+      Turret_ABA61A_Barrel2_25: 5328983606526661922
+      Turret_ABA61A_Barrel2_26: 9177697649780266109
+      Turret_ABA61A_Barrel2_27: -7185612810608997667
+      Turret_ABA61A_Barrel2_28: 6821373060617539812
+      Turret_ABA61A_Barrel2_29: 5967540703497122042
+      Turret_ABA61A_Barrel2_3: 7941975790740784316
+      Turret_ABA61A_Barrel2_30: -475132577208859691
+      Turret_ABA61A_Barrel2_31: -2108958102287293245
+      Turret_ABA61A_Barrel2_32: -731097866796616590
+      Turret_ABA61A_Barrel2_33: -2787733177607490693
+      Turret_ABA61A_Barrel2_34: 5032897472242281370
+      Turret_ABA61A_Barrel2_35: 4432800760001775869
+      Turret_ABA61A_Barrel2_36: 6522310784061057207
+      Turret_ABA61A_Barrel2_37: -1997079675374382701
+      Turret_ABA61A_Barrel2_38: 8651340296563720758
+      Turret_ABA61A_Barrel2_39: 8740299800832711047
+      Turret_ABA61A_Barrel2_4: 3771097010902190630
+      Turret_ABA61A_Barrel2_40: 1061070771590291918
+      Turret_ABA61A_Barrel2_41: 5190041030987000506
+      Turret_ABA61A_Barrel2_42: 2550854843529340515
+      Turret_ABA61A_Barrel2_43: -2187643464637362233
+      Turret_ABA61A_Barrel2_44: -4038666969675014013
+      Turret_ABA61A_Barrel2_45: 1461975703307827763
+      Turret_ABA61A_Barrel2_46: -3335159786585251648
+      Turret_ABA61A_Barrel2_47: -7163742334158626410
+      Turret_ABA61A_Barrel2_48: -1760531334238278106
+      Turret_ABA61A_Barrel2_49: -9050271578477319362
+      Turret_ABA61A_Barrel2_5: -9030712152421161559
+      Turret_ABA61A_Barrel2_50: 1569602318649576327
+      Turret_ABA61A_Barrel2_51: 1572972691726427010
+      Turret_ABA61A_Barrel2_52: 2371617685130088879
+      Turret_ABA61A_Barrel2_53: -4514561163595887163
+      Turret_ABA61A_Barrel2_54: 2493983487912222440
+      Turret_ABA61A_Barrel2_55: 4501534399662280142
+      Turret_ABA61A_Barrel2_56: -6976224676744575005
+      Turret_ABA61A_Barrel2_57: -7036919334364153656
+      Turret_ABA61A_Barrel2_58: 1547913765204788044
+      Turret_ABA61A_Barrel2_59: -6397259208805483008
+      Turret_ABA61A_Barrel2_6: 7215820369141566061
+      Turret_ABA61A_Barrel2_60: 7279049659276359955
+      Turret_ABA61A_Barrel2_61: -6147514741768784235
+      Turret_ABA61A_Barrel2_62: -8769854098177114430
+      Turret_ABA61A_Barrel2_63: -6252808759015011683
+      Turret_ABA61A_Barrel2_64: -3651977337826109599
+      Turret_ABA61A_Barrel2_65: 8393690260491909773
+      Turret_ABA61A_Barrel2_66: 760431812307556015
+      Turret_ABA61A_Barrel2_67: -7269138595735609805
+      Turret_ABA61A_Barrel2_68: 5921278456490600837
+      Turret_ABA61A_Barrel2_69: -1447569674136410412
+      Turret_ABA61A_Barrel2_7: 1490638835796464247
+      Turret_ABA61A_Barrel2_70: 980590277333297879
+      Turret_ABA61A_Barrel2_71: -238898180027258657
+      Turret_ABA61A_Barrel2_72: -2820422059098522112
+      Turret_ABA61A_Barrel2_73: 1810488749099030594
+      Turret_ABA61A_Barrel2_74: -153755400647542230
+      Turret_ABA61A_Barrel2_75: 5419626290232937666
+      Turret_ABA61A_Barrel2_76: -5058337485221070238
+      Turret_ABA61A_Barrel2_77: -5343872357518216079
+      Turret_ABA61A_Barrel2_78: 2110063768633246009
+      Turret_ABA61A_Barrel2_79: 2495445742774501055
+      Turret_ABA61A_Barrel2_8: 220922987683987052
+      Turret_ABA61A_Barrel2_9: -4838821607211230089
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

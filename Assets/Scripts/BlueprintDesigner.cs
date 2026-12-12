@@ -91,6 +91,7 @@ public class BlueprintDesigner : MonoBehaviour
     Tool _tool = Tool.Place;
     Blueprint _bp, _draft;
     BuildableData _sel;
+    int _facing;                        // 能转向的建筑放下去朝哪：0 右、1 下、2 左、3 上（Tab 转）
     PowerNode _wireA;
     readonly List<UndoStep> _undo = new List<UndoStep>();
     bool _dragging, _dragShift, _panning, _rightDown, _middleDown, _introPending;
@@ -444,7 +445,7 @@ public class BlueprintDesigner : MonoBehaviour
         }
 
         // 放置
-        Vector2Int size = _sel.FootprintSize(g.cellSize);
+        Vector2Int size = SelSize();
         if (_dragging)
         {
             List<Vector2Int> origins = DragOrigins(_dragStart, _dragNow, size, _dragShift);
@@ -532,7 +533,7 @@ public class BlueprintDesigner : MonoBehaviour
             right = "X " + cell.x + "  Y " + cell.y;
             if (_mode == Mode.Edit && _tool == Tool.Place && _sel != null)
             {
-                Vector2Int size = _sel.FootprintSize(g.cellSize);
+                Vector2Int size = SelSize();
                 right += CanPlace(g.FootprintOrigin(cell, size), size, out string why) ? "  OK" : "  × " + why;
             }
         }
@@ -603,7 +604,7 @@ public class BlueprintDesigner : MonoBehaviour
             _con.Feedback("ERROR: " + lockWhy, BadC, 3f);
             return;
         }
-        Vector2Int size = _sel.FootprintSize(g.cellSize);
+        Vector2Int size = SelSize();
         Dictionary<string, int> fails = new Dictionary<string, int>();
         foreach (Vector2Int o in DragOrigins(_dragStart, _dragNow, size, _dragShift))
         {
@@ -614,7 +615,7 @@ public class BlueprintDesigner : MonoBehaviour
                 fails[k] = c + 1;
                 continue;
             }
-            BlueprintItem it = new BlueprintItem { buildId = _sel.id, origin = o, size = size };
+            BlueprintItem it = new BlueprintItem { buildId = _sel.id, origin = o, size = size, facing = _sel.rotatable ? _facing : 0 };   // 记下朝向
             _bp.items.Add(it);
             step.added.Add(it);
         }
@@ -687,7 +688,9 @@ public class BlueprintDesigner : MonoBehaviour
             if (!taken && _bp != null) foreach (BlueprintItem it in _bp.items) if (it.buildId == _sel.id) { taken = true; break; }
             if (taken) { why = L("bp_why_unique"); return false; }
         }
-        return BlueprintSystem.CheckArea(origin, size, _bp, null, out why);
+        if (!BlueprintSystem.CheckArea(origin, size, _bp, null, out why)) return false;
+        if (PowerBuildings.TurbineTooClose(_sel, origin, size, _bp)) { why = L("bp_why_turbine"); return false; }   // 发电机之间至少空 1 小格
+        return true;
     }
 
     void WireClick(Vector2Int cell)
@@ -723,6 +726,7 @@ public class BlueprintDesigner : MonoBehaviour
         for (int d = 0; d <= 9; d++) if (DigitDown(kb, d)) { PickKey(d); return; }
         if ((kb.ctrlKey.isPressed || kb.leftCtrlKey.isPressed) && kb.zKey.wasPressedThisFrame) { Undo(); return; }
         if (kb.deleteKey.wasPressedThisFrame && _mode == Mode.Edit) SetTool(_tool == Tool.Delete ? Tool.Place : Tool.Delete);
+        if (kb.tabKey.wasPressedThisFrame && _mode == Mode.Edit && _tool == Tool.Place && _sel != null && _sel.rotatable) RotateFacing();   // Tab：转朝向
     }
 
     static bool DigitDown(Keyboard kb, int d)
@@ -774,8 +778,74 @@ public class BlueprintDesigner : MonoBehaviour
         if (d != null)
         {
             Vector2Int size = d.FootprintSize(GridManager.Instance != null ? GridManager.Instance.cellSize : 1f);
-            _con.Feedback("> " + LF("bp_con_selected", d.LocalizedName, size.x + "×" + size.y), DimC, 3f);
+            string msg = "> " + LF("bp_con_selected", d.LocalizedName, size.x + "×" + size.y);
+            if (d.rotatable) msg += "　" + LF("bp_con_facing", FacingName(_facing));   // 能转向的：提示按 Tab 转
+            _con.Feedback(msg, DimC, 4f);
         }
+    }
+
+    // ================= 朝向（能转向的建筑，如机炮）=================
+
+    // 选中的建筑占地（能转向的按当前朝向，朝上下时宽高对调）
+    Vector2Int SelSize() => _sel.FootprintSize(GridManager.Instance.cellSize, _facing);
+
+    // Tab：右 → 下 → 左 → 上
+    void RotateFacing()
+    {
+        _facing = (_facing + 1) % 4;
+        _flash = 1f;
+        _con.Feedback("> " + LF("bp_con_facing", FacingName(_facing)), DimC, 2.5f);
+    }
+
+    static string FacingName(int f) => L("bp_dir_" + f);   // 右 / 下 / 左 / 上
+
+    // 小三角的图：朝右的实心三角（用 Image 转过去指别的方向）。代码画一次，之后共用。
+    static Sprite _arrowSprite;
+    static Sprite ArrowSprite()
+    {
+        if (_arrowSprite != null) return _arrowSprite;
+        const int N = 32;
+        Texture2D t = new Texture2D(N, N, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+        for (int y = 0; y < N; y++)
+            for (int x = 0; x < N; x++)
+            {
+                // 三角形：左边是底边，右边中点是尖；离中线越远，能到的 x 越小
+                float half = (N - 1 - x) * 0.5f;                 // 这一列三角形半高
+                bool inside = Mathf.Abs(y - (N - 1) * 0.5f) <= half;
+                t.SetPixel(x, y, inside ? Color.white : new Color(1f, 1f, 1f, 0f));
+            }
+        t.Apply();
+        _arrowSprite = Sprite.Create(t, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), 100f);
+        return _arrowSprite;
+    }
+
+    // 在框 r 里摆小三角：靠近朝向那条边，尖朝外。facing < 0 = 不显示。
+    static void SetArrow(ItemView v, Rect r, int facing, Color c)
+    {
+        if (v.arrow == null) return;
+        bool on = facing >= 0;
+        if (v.arrow.gameObject.activeSelf != on) v.arrow.gameObject.SetActive(on);
+        if (!on) return;
+        float s = Mathf.Clamp(Mathf.Min(r.width, r.height) * 0.38f, 6f, 26f);   // 三角大小跟着框缩放
+        Vector2 dir = facing == 0 ? Vector2.right : facing == 1 ? Vector2.down : facing == 2 ? Vector2.left : Vector2.up;
+        Vector2 half = r.size * 0.5f;
+        float reach = (facing == 0 || facing == 2 ? half.x : half.y) - s * 0.6f;  // 离中心多远（贴着那条边）
+        RectTransform rt = v.arrow.rectTransform;
+        rt.sizeDelta = new Vector2(s, s);
+        rt.anchoredPosition = half + dir * Mathf.Max(0f, reach);
+        rt.localEulerAngles = new Vector3(0f, 0f, facing * -90f);              // 0 右、1 下（-90°）、2 左、3 上
+        v.arrow.color = c;
+    }
+
+    // 这种建筑能不能转向（缓存，免得每帧查）
+    readonly Dictionary<string, bool> _rotatable = new Dictionary<string, bool>();
+    bool IsRotatable(string id)
+    {
+        if (_rotatable.TryGetValue(id, out bool r)) return r;
+        BuildableData d = BlueprintSystem.FindData(id);
+        r = d != null && d.rotatable;
+        _rotatable[id] = r;
+        return r;
     }
 
     void Undo()
@@ -1251,6 +1321,7 @@ public class BlueprintDesigner : MonoBehaviour
             if (v.label.text != label) v.label.text = label;
             v.label.color = new Color(c.r, c.g, c.b, 0.95f);
             v.label.fontSize = Mathf.Clamp(r.height * 0.42f, 9f, 15f);
+            SetArrow(v, r, IsRotatable(it.buildId) ? it.facing : -1, new Color(c.r, c.g, c.b, 0.95f));   // 能转向的：小三角指朝向
         }
         for (int i = n; i < _itemViews.Count; i++) if (_itemViews[i].rt.gameObject.activeSelf) _itemViews[i].rt.gameObject.SetActive(false);
     }
@@ -1286,6 +1357,7 @@ public class BlueprintDesigner : MonoBehaviour
         v.rt.sizeDelta = r.size;
         v.fill.color = new Color(c.r, c.g, c.b, ok ? 0.14f : 0.22f);
         v.frame.color = new Color(c.r, c.g, c.b, 0.35f);
+        SetArrow(v, r, _sel != null && _sel.rotatable ? _facing : -1, new Color(c.r, c.g, c.b, 0.9f));   // 放置预览：小三角指当前朝向
     }
 
     void HideGhosts()
@@ -1303,6 +1375,14 @@ public class BlueprintDesigner : MonoBehaviour
             v.fill = v.rt.gameObject.AddComponent<Image>();
             v.fill.raycastTarget = false;
             v.frame = UiStyle.Frame(v.rt, PlanC, 1.2f);
+            // 朝向小三角（能转向的建筑才显示）
+            RectTransform art = NewRect("Arrow", v.rt);
+            art.anchorMin = art.anchorMax = Vector2.zero;
+            art.pivot = new Vector2(0.5f, 0.5f);
+            v.arrow = art.gameObject.AddComponent<Image>();
+            v.arrow.sprite = ArrowSprite();
+            v.arrow.raycastTarget = false;
+            art.gameObject.SetActive(false);
             if (label)
             {
                 v.label = NewText(v.rt, 11f, PlanC, TextAlignmentOptions.Center);
@@ -2473,7 +2553,7 @@ public class BlueprintDesigner : MonoBehaviour
         public readonly List<BlueprintItem> removed = new List<BlueprintItem>();
     }
 
-    class ItemView { public RectTransform rt; public Image fill, frame; public TextMeshProUGUI label; }
+    class ItemView { public RectTransform rt; public Image fill, frame, arrow; public TextMeshProUGUI label; }   // arrow：朝向小三角
     class NpcDot { public RectTransform rt; public Image img; public TextMeshProUGUI label; }
 
     class Marker

@@ -169,7 +169,7 @@ public class CampGate : MonoBehaviour
         mod.overrideArea = true;
         mod.area = navArea;
         SortingGroup sg = gameObject.AddComponent<SortingGroup>();
-        sg.sortingOrder = 0;                                      // 和别的建筑同层（NPC 是 1，永远画在门上面）
+        sg.sortingOrder = BuildManager.YSortOrder;                // 12-13：和 NPC / 建筑同层，按 Y 前后遮挡（越靠下越在前）
 
         float hx = size.x * 0.5f, hy = size.y * 0.5f;
         if (!vertical)

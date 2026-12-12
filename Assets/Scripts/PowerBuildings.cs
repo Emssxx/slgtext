@@ -21,11 +21,39 @@ public static class PowerBuildings
     const string ArtTurbineBase = "BuildingArt/WindTurbine_Base";      // 塔身（轴心 = 底座占地的正中）
     const string ArtTurbineBlades = "BuildingArt/WindTurbine_Blades";  // 叶片 + 中间的钉子（轴心 = 钉子中心，绕它转）
     const string ArtTurbineIcon = "BuildingArt/WindTurbine_Icon";      // 整台风机（建造菜单图标 / 摆放预览）
-    static readonly Vector3 TurbineHub = new Vector3(-0.0166f, 1.2287f, 0f);  // 钉子相对底座中心的位置（单位）
+    static readonly Vector3 TurbineHub = new Vector3(-0.0183f, 1.5053f, 0f);  // 钉子相对底座中心的位置（单位）。12-12 换成新风机图（风力发电机 2.PSD）后重新量的
+    // 蓄电池的美术图（12-12 新图：蓄电池.PSD；轴心 = 占地 2×2 的中心）。找不到就用下面的像素图
+    const string ArtBattery = "BuildingArt/Battery";
+    static readonly Vector3 BatteryGlowPos = new Vector3(0.164f, -0.010f, 0f);   // 电池罐中心（蓝色电流）相对占地中心的位置
 
     static GameObject _holder;   // 模板的父物体（关着的，所以模板不会出现在场景里）
     static Sprite _outline;
     static readonly Dictionary<string, BuildableData> _data = new Dictionary<string, BuildableData>();
+
+    // 12-13（方案卡「12-12 截图问题修正」第 2 条）：风力发电机周围 1 小格内不能再建发电机（免得叠成一团）。
+    // 要放的是发电机时：和已有的发电机（建好的 + 施工中的）、以及这份蓝图里已经画的发电机，中间至少空 1 小格。
+    // data 不是发电机 → 不限制。bp 可以是 null（不看蓝图）。
+    public static bool TurbineTooClose(BuildableData data, Vector2Int origin, Vector2Int size, Blueprint bp)
+    {
+        if (data == null || data.id != TurbineId) return false;
+        foreach (BuildingFootprint fp in BuildingFootprint.All)
+        {
+            if (fp == null) continue;
+            PowerNode n = fp.GetComponent<PowerNode>();
+            if (n == null || n.kind != PowerNodeKind.Turbine) continue;
+            if (Near(origin, size, fp.origin, fp.size)) return true;
+        }
+        if (bp != null)
+            foreach (BlueprintItem it in bp.items)
+                if (it != null && it.buildId == TurbineId && Near(origin, size, it.origin, it.size)) return true;
+        return false;
+    }
+
+    // 两块地之间有没有隔着至少 1 小格（把 b 往外扩 1 格，看和 a 重不重叠）
+    static bool Near(Vector2Int ao, Vector2Int asz, Vector2Int bo, Vector2Int bsz)
+    {
+        return ao.x < bo.x + bsz.x + 1 && bo.x - 1 < ao.x + asz.x && ao.y < bo.y + bsz.y + 1 && bo.y - 1 < ao.y + asz.y;
+    }
 
     // 把这些建筑追加到建造菜单列表里（BuildManager.Awake 调用）。
     public static BuildableData[] AppendTo(BuildableData[] list)
@@ -45,6 +73,11 @@ public static class PowerBuildings
         List<BuildableData> list = new List<BuildableData>();
         list.Add(Get(TurbineId, "风力发电机", "風力発電機", PowerNodeKind.Turbine, BuildCategory.Power, 0, TurbineSprite()));
         list.Add(Get(BatteryId, "蓄电池", "蓄電池", PowerNodeKind.Battery, BuildCategory.Power, 1, BatterySprite()));
+        // 方案卡「建筑素材导入与数值」的数值（12-12）。这一步只记数字，发电量 / 储电量的实际结算还用 PowerGrid 原来的值，第 2 步再接
+        BuildableData t = _data[TurbineId];
+        t.costParts = 5; t.maxHp = 100f; t.powerByWind = new float[] { 0.1f, 3f, 6f, 10f };   // 微风 / 中风 / 大风 / 亚空间风暴
+        BuildableData b = _data[BatteryId];
+        b.costParts = 4; b.maxHp = 120f; b.powerStorage = 50f;
         list.Add(Get(HeaterId, "营地加温器", "拠点ヒーター", PowerNodeKind.Heater, BuildCategory.Living, 1, BoxSprite(true)));
         list.Add(Get(CoolerId, "营地降温器", "拠点クーラー", PowerNodeKind.Cooler, BuildCategory.Living, 1, BoxSprite(false)));
         list.Add(Get(CollectorId, "雨水收集器", "雨水タンク", null, BuildCategory.Production, 0, CollectorSprite()));
@@ -72,6 +105,12 @@ public static class PowerBuildings
             d.height = 1;                                               // 占 1 小格高
             Sprite icon = Resources.Load<Sprite>(ArtTurbineIcon);       // 整台风机的图
             if (icon != null) d.sprite = icon;                          // 菜单图标和摆放预览用它（带叶片）
+        }
+        if (id == BatteryId && Resources.Load<Sprite>(ArtBattery) != null)   // 蓄电池有美术图时：占 2×2 小格（提示单）
+        {
+            d.autoFootprint = false;
+            d.width = 2;
+            d.height = 2;
         }
         d.prefab = MakeTemplate(id, kind, sprite);
         _data[id] = d;
@@ -107,7 +146,17 @@ public static class PowerBuildings
             if (kind.Value == PowerNodeKind.Purifier) node.level = 1; // 净化器建好就开 1 档
         }
 
-        if (kind == PowerNodeKind.Battery)
+        if (kind == PowerNodeKind.Battery && Resources.Load<Sprite>(ArtBattery) != null)
+        {
+            // 美术图：不要像素电量条，改成电池罐里一团会呼吸的蓝光（亮度跟电量挂钩，见 BatteryGlow）
+            col.size = new Vector2(0.6f, 0.6f);                           // 挡路范围 = 2×2 小格
+            GameObject glow = new GameObject("Glow");
+            glow.transform.SetParent(go.transform, false);
+            glow.transform.localPosition = BatteryGlowPos;
+            BatteryGlow bg = glow.AddComponent<BatteryGlow>();
+            bg.node = node;
+        }
+        else if (kind == PowerNodeKind.Battery)
         {
             // 电量条：底边对齐的绿色方块，按存电量拉高
             GameObject g = new GameObject("Gauge");
@@ -240,6 +289,8 @@ public static class PowerBuildings
     // 蓄电池：深色电池外壳 + 正极帽（电量条单独一张图）
     static Sprite BatterySprite()
     {
+        Sprite art = Resources.Load<Sprite>(ArtBattery);               // 先找美术图
+        if (art != null) return art;
         Texture2D t = NewTex();
         Color edge = new Color(0.16f, 0.18f, 0.2f), body = new Color(0.1f, 0.11f, 0.13f), cap = new Color(0.75f, 0.62f, 0.2f);
         Rect(t, 8, 2, 23, 25, edge);      // 外壳

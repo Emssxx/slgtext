@@ -25,6 +25,7 @@ public class BuildManager : MonoBehaviour
     // ——状态——
     private bool _buildMode = false;           // 是否在建造模式
     private BuildableData _selectedData = null; // 当前选中的建造物数据（null=未选）
+    private int _facing = 0;                    // 能转向的建筑（机炮）放置朝向：0 右、1 下、2 左、3 上（按 R 转）
 
     // ——阶段A：网格覆盖层（一张贴图，一个像素 = 一个小格：绿 = 能建，红 = 已占用）——
     private GameObject _gridOverlay;  // 覆盖层物体
@@ -53,6 +54,7 @@ public class BuildManager : MonoBehaviour
         Instance = this;
         if (mainCamera == null) mainCamera = Camera.main;
         buildables = PowerBuildings.AppendTo(buildables); // 追加风力发电机、营地加温器、营地降温器（运行时生成）
+        buildables = NewBuildings.AppendTo(buildables);   // 追加 12-12 新建造物：机炮、沙墙、瞭望塔、信号稳定器（运行时生成）
         ConstructionManager.Ensure();                      // 规划区施工
     }
 
@@ -62,6 +64,9 @@ public class BuildManager : MonoBehaviour
         // 建造模式不暂停了：世界一直在变（区域开合、资源被采掉、敌人拆东西），每 1 秒把绿 / 红格子整体刷新一次
         _overlayTimer -= Time.unscaledDeltaTime;
         if (_overlayTimer <= 0f) { _overlayTimer = 1f; RefreshWholeOverlay(); }
+        // R：能转向的建筑（机炮）换朝向：右 → 下 → 左 → 上
+        if (_selectedData != null && _selectedData.rotatable && Keyboard.current.rKey.wasPressedThisFrame && !ChatManager.InputFocused)
+            _facing = (_facing + 1) % 4;
         UpdateHoverPreview();
         FlushOverlay();
 
@@ -365,6 +370,15 @@ public class BuildManager : MonoBehaviour
         }
         SpriteRenderer psr = _selectedData.prefab != null ? _selectedData.prefab.GetComponent<SpriteRenderer>() : null;
         _ghostSr.sprite = psr != null && psr.sprite != null ? psr.sprite : _selectedData.sprite;
+        _ghostSr.flipX = false;
+        _ghostSr.flipY = false;
+        if (_selectedData.rotatable)                                  // 机炮：影子跟着朝向换图 / 翻转
+        {
+            bool vertical = _facing == 1 || _facing == 3;
+            if (vertical && _selectedData.spriteVertical != null) _ghostSr.sprite = _selectedData.spriteVertical;
+            _ghostSr.flipX = _facing == 2;                            // 左 = 横向图左右翻
+            _ghostSr.flipY = _facing == 3;                            // 上 = 纵向图上下翻
+        }
         _ghost.transform.localScale = _selectedData.prefab != null ? _selectedData.prefab.transform.localScale : Vector3.one;
         _ghost.transform.position = grid.AreaCenter(origin, size);
         _ghostSr.color = ok ? new Color(1f, 1f, 1f, 0.45f) : new Color(1f, 0.35f, 0.35f, 0.45f);
@@ -411,20 +425,22 @@ public class BuildManager : MonoBehaviour
             return;
         }
 
-        PlaceBlueprint(_selectedData, cell);
+        PlaceBlueprint(_selectedData, cell, _facing);
         Debug.Log($"[BuildManager] 规划：{_selectedData.displayName} @ {grid.CellToLabel(cell.x, cell.y)}");
         if (_selectedData.uniqueBuild) _selectedData = null;    // 唯一建筑放一次就取消选中
     }
 
     // 放下一块规划区（蓝图）。玩家点格子、NPC 自己决定建造（NpcIntentBrain）都走这里。
     // cell = 占地中心那一格。放不下（越界 / 被占）返回 null。解锁检查由调用方做。
-    public ConstructionSite PlaceBlueprint(BuildableData data, Vector2Int cell)
+    // facing：能转向的建筑（机炮）朝哪：0 右、1 下、2 左、3 上（NPC 自己放的默认朝右）。
+    public ConstructionSite PlaceBlueprint(BuildableData data, Vector2Int cell, int facing = 0)
     {
         GridManager grid = GridManager.Instance;
         if (data == null || grid == null) return null;
-        Vector2Int size = data.FootprintSize(grid.cellSize);
+        Vector2Int size = data.FootprintSize(grid.cellSize, facing);   // 能转向的：朝上下时宽高对调
         Vector2Int origin = grid.FootprintOrigin(cell, size);
         if (!grid.IsAreaBuildable(origin, size)) return null;
+        if (PowerBuildings.TurbineTooClose(data, origin, size, null)) return null;   // 发电机旁 1 小格内不能再放发电机（NPC 自己放的也管）
 
         // 先标记占用，防止连点同一处；覆盖层这些格子变红
         grid.SetAreaOccupied(origin, size, data.displayName);
@@ -438,11 +454,10 @@ public class BuildManager : MonoBehaviour
         {
             previewGO = Instantiate(data.prefab, center, Quaternion.identity);
             previewGO.AddComponent<BuildingFootprint>().Set(origin, size); // 记下占了哪些格（点击、电线、悬停信息用）
+            if (data.rotatable) previewGO.SendMessage("SetBuildFacing", facing, SendMessageOptions.DontRequireReceiver);   // 机炮：按选的朝向摆
             CampArt.OnPlaced(data, previewGO);                             // 营地美术：墙换成铁丝网的图（没有图就什么都不做）
             previewGO.SendMessage("OnBuildPlaced", SendMessageOptions.DontRequireReceiver); // 通知：施工中（终端机用）
-            // SortingOrder 设为 0，与地图同层；NPC 用 1，保证 NPC 始终显示在建筑上方
-            SpriteRenderer psr = previewGO.GetComponent<SpriteRenderer>();
-            if (psr != null) psr.sortingOrder = 0;
+            ApplyYSort(previewGO);   // 12-13：建筑和 NPC / 敌人同一层，按 Y 前后遮挡（越靠下越在前）
             SetSpriteAlpha(previewGO, 0.5f);
         }
         else
@@ -493,6 +508,25 @@ public class BuildManager : MonoBehaviour
     // ——工具方法——————————————————————————————————————————
 
     // 设置GameObject根级SpriteRenderer的透明度
+    // ============ 前后遮挡（12-13 用户定：Y 越小，图层越靠前）============
+    // 规则：NPC、敌人、建筑都在排序顺序 1（同一层），同一层里由渲染器按 Y 轴排：画面越靠下越在前面。
+    //   （渲染器资源 Transparency Sort Mode = Custom Axis (0,1,0)，见 TerrainSystem.SetupSorting 的说明）
+    // 建筑整个挂一个 SortingGroup：几张图当一个整体，按建筑根物体的位置（占地中心）和别人比前后。
+    // 例外：贴地的东西（水管）留在顺序 0，永远在人脚下。
+    public const int YSortOrder = 1;
+
+    public static void ApplyYSort(GameObject go)
+    {
+        if (go == null) return;
+        PathPiece pp = go.GetComponent<PathPiece>();
+        if (pp != null && pp.kind == PathPiece.Kind.Pipe) return;      // 水管贴地：不参与前后遮挡
+        SpriteRenderer sr = go.GetComponent<SpriteRenderer>();
+        if (sr != null) sr.sortingOrder = YSortOrder;                    // 终端机这类会照抄本体的顺序，所以本体也设成 1
+        UnityEngine.Rendering.SortingGroup sg = go.GetComponent<UnityEngine.Rendering.SortingGroup>();
+        if (sg == null) sg = go.AddComponent<UnityEngine.Rendering.SortingGroup>();
+        sg.sortingOrder = YSortOrder;
+    }
+
     void SetSpriteAlpha(GameObject go, float alpha)
     {
         SpriteRenderer sr = go.GetComponent<SpriteRenderer>();

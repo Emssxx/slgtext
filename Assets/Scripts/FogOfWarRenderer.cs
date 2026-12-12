@@ -148,6 +148,9 @@ public class FogOfWarRenderer : MonoBehaviour
         // 2. 模糊：视野边缘变成柔和的过渡
         System.Array.Copy(_a, _b, _a.Length);
         for (int p = 0; p < blurPasses; p++) Blur3(_b, _c);
+        // 柔和过渡只往雾那一侧走：没有雾的格子保持全透明。
+        // 不然模糊会把雾往营地里抹 1～2 小格，看着营地比实际（能建造、不掉理智）的范围小，NPC 像是走进了雾里。
+        for (int i = 0; i < _b.Length; i++) if (_a[i] < 0.004f) _b[i] = 0f;
 
         // 3. 上色 + 流动的雾气
         float ox = _time * mistSpeed.x, oy = _time * mistSpeed.y;

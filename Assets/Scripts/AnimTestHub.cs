@@ -57,6 +57,7 @@ public class AnimTestHub : MonoBehaviour
     {
         _cam = Camera.main;
         AddMissingMonsters();                                             // 场景里还没放的怪物：自动生成一只放进怪物栏
+        AddMissingBuildings();                                            // 场景里还没放的建筑动画（机炮）：自动生成放进建筑栏
         foreach (Entry e in entries)
         {
             if (e.target == null) continue;
@@ -114,6 +115,68 @@ public class AnimTestHub : MonoBehaviour
                     hint = "右边「怪物测试」窗口：攻击（扑咬）/ 循环 / 受击 / 死亡。点「在 Hierarchy 里选中」后，Inspector 里 Test Speed / Test Walk Cycle 走路，Test Aim Target 拖个物体进去看瞳孔追踪；Size 改大小"
                 });
             }
+        }
+    }
+
+    // 场景里还没放的建筑动画：自动生成（位置照着第一项，放在它脚底的高度），放进建筑栏
+    //   ABA61-A 机炮（TurretAnim）一台
+    void AddMissingBuildings()
+    {
+        foreach (Entry e in entries)
+            if (e.target != null && e.target.GetComponentInChildren<TurretAnim>(true) != null) return;   // 已经有了
+        Entry like = entries.Count > 0 ? entries[0] : null;
+        Vector3 at = like != null && like.target != null ? like.target.transform.position : Vector3.zero;
+        float feet = at.y - 0.453125f;                                    // 和怪物一样：第一项角色的脚底高度
+        GameObject go = new GameObject("ABA61-A 机炮（自动生成）");
+        go.transform.position = new Vector3(at.x, feet, at.z);            // 机炮的位置就是它的脚底中心
+        TurretAnim ta = go.AddComponent<TurretAnim>();
+        ta.showVisualBullets = true;                                      // 测试场景没有弹道系统：让机炮自己画飞出去的子弹
+        entries.Add(new Entry
+        {
+            category = Category.Building, label = "ABA61-A 机炮", target = go,
+            cameraSize = 1.1f, cameraY = feet + 0.6f,                      // 机炮约 1.2 高、1.7 宽
+            hint = "右边「机炮测试」窗口：开火（按住 / 持续）、通电、弹药、朝左。播放速度拖慢可以看清预转和后坐"
+        });
+    }
+
+    // 现在显示的这一项上的机炮（不是机炮 = null）
+    TurretAnim CurrentTurret()
+    {
+        if (_current < 0 || _current >= entries.Count || entries[_current].target == null) return null;
+        return entries[_current].target.GetComponentInChildren<TurretAnim>();
+    }
+
+    // 机炮测试窗口
+    bool _holdFire;                                        // 「持续开火」开着没有
+    void TurretWindow(int id)
+    {
+        TurretAnim t = CurrentTurret();
+        if (t == null) { GUI.DragWindow(); return; }
+        GUILayout.Label("【开火】先预转 0.4 秒再出子弹，松开后惯性慢停");
+        bool held = GUILayout.RepeatButton("按住开火");              // 按着这个按钮 = 开火
+        _holdFire = GUILayout.Toggle(_holdFire, "持续开火");
+        t.SetFiring(held || _holdFire);
+        GUILayout.Label("状态：" + StateLabel(t.Current));
+        GUILayout.Space(6f);
+        GUILayout.Label("【灯】");
+        t.powered = GUILayout.Toggle(t.powered, "通电（关掉：绿灯灭、不能开火）");
+        GUILayout.Label("弹药 " + Mathf.RoundToInt(t.ammo01 * 100f) + "%（低于 20% 黄灯闪，0 打不出）");
+        t.ammo01 = GUILayout.HorizontalSlider(t.ammo01, 0f, 1f);
+        GUILayout.Space(6f);
+        GUILayout.Label("朝向（建造时按 R 转）");
+        t.facing = (TurretAnim.Facing)GUILayout.Toolbar((int)t.facing, new[] { "右", "下", "左", "上" });
+        if (GUILayout.Button("清掉弹壳 / 子弹 / 烟")) t.ClearShells();
+        GUI.DragWindow();
+    }
+
+    static string StateLabel(TurretAnim.State s)
+    {
+        switch (s)
+        {
+            case TurretAnim.State.SpinUp: return "预转";
+            case TurretAnim.State.Firing: return "连射";
+            case TurretAnim.State.SpinDown: return "停火（惯性）";
+            default: return "待机";
         }
     }
 
@@ -202,9 +265,10 @@ public class AnimTestHub : MonoBehaviour
         GUILayout.Label("播放速度：" + Mathf.RoundToInt(timeScale * 100f) + "%");
         timeScale = GUILayout.HorizontalSlider(timeScale, 0.05f, 1f);       // 拖到左边 = 慢放
         GUILayout.Label("滚轮缩放，按住右键拖动镜头");
-        if (CurrentRig() != null && GUILayout.Button(_weaponWin ? "关掉测试窗口" : "打开测试窗口")) _weaponWin = !_weaponWin;
+        if ((CurrentRig() != null || CurrentTurret() != null) && GUILayout.Button(_weaponWin ? "关掉测试窗口" : "打开测试窗口")) _weaponWin = !_weaponWin;
         GUILayout.EndArea();
         if (_weaponWin && CurrentRig() != null) _winRect = GUILayout.Window(7301, _winRect, WeaponWindow, CurrentRig().IsMonster ? "怪物测试" : "武器测试");
+        else if (_weaponWin && CurrentTurret() != null) _winRect = GUILayout.Window(7302, _winRect, TurretWindow, "机炮测试");
     }
 
     // ============ 武器测试窗口 ============
@@ -246,7 +310,8 @@ public class AnimTestHub : MonoBehaviour
             GUI.DragWindow();
             return;
         }
-        if (_weapons == null || GUILayout.Button("刷新武器列表（新建了武器文件后点）")) _weapons = WeaponDef.All();
+        if (_weapons == null) _weapons = WeaponDef.All();                  // 第一次先读好列表（不能和下面的按钮写在一起：IMGUI 两遍控件数要一样，否则报错）
+        if (GUILayout.Button("刷新武器列表（新建了武器文件后点）")) _weapons = WeaponDef.All();
         _winScroll = GUILayout.BeginScrollView(_winScroll);
 
         // ---- 拿什么 ----
