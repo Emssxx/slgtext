@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<style>
+@page { size: A4; margin: 12mm 14mm; }
+body { font-family: "BIZ UDGothic","Yu Gothic","Meiryo",sans-serif; font-size: 10pt; line-height: 1.55; color:#1d2a24; }
+h1 { font-size: 20pt; margin: 0 0 4px; color:#0f3d2c; }
+.sub { color:#557; margin-bottom: 14px; }
+h2 { font-size: 14pt; border-left: 6px solid #3aa877; padding-left: 8px; margin: 18px 0 8px; color:#0f3d2c; }
+h3 { font-size: 11.5pt; margin: 10px 0 4px; color:#215c45; }
+.page { }
+.page:last-child { page-break-after: auto; }
+table { break-inside: avoid; border-collapse: collapse; width: 100%; font-size: 9.5pt; margin: 6px 0; }
+th, td { border: 1px solid #9cbfae; padding: 4px 6px; vertical-align: top; }
+th { background: #e3f3eb; }
+.box { background:#f2f8f5; border:1px solid #bcd9cb; padding: 8px 12px; margin: 8px 0; }
+figure { break-inside: avoid; margin: 6px 0; text-align:center; }
+figure img { max-width: 100%; border:1px solid #888; }
+figcaption { font-size: 9pt; color:#444; margin-top: 2px; }
+.g2 { display:grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.g3 { display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.g2 img { max-height: 37mm; }
+.g3 img { max-height: 32mm; object-fit: contain; background:#222; }
+.tag { display:inline-block; font-size:8.5pt; background:#fde9c8; color:#7a4a00; padding:0 6px; border-radius:3px; }
+ul { margin: 4px 0 4px 1.2em; padding: 0; }
+</style></head><body>
+
+<div class="page">
+<h1>卒業制作 進捗報告（2026年12月）</h1>
+<div class="sub">『潜識空間』― AI（LLM）のゲームにおける可能性の探究 ／ 対象期間：2026年11月27日〜12月7日</div>
+
+<h2>1. 今期の概要</h2>
+<div class="box">
+<b>目標：</b>「霧の中で生き延び、限られた時間で外へ出る」という緊張感をゲームの基本ループとして成立させること。<br>
+<b>方針：</b>これまでと同様に「LLMは表現を担当し、判断はコードが担当する」という役割分担を守り、新しい仕組みにも適用しました。
+</div>
+<ul>
+<li><b>マップの新ルール「開霧／閉霧サイクル」を実装しました。</b>常に霧に覆われた拠点の外側で、一定時間ごとに探索エリアが開き、時間が来ると再び霧に閉ざされます。（動作確認済み）</li>
+<li><b>探索エリアの形をルールに基づくランダム生成に変更しました。</b>毎回形が変わり、遊ぶたびに違う地形になります。（動作確認済み）</li>
+<li><b>NPCの外出ルールを設計しました。</b>閉霧中は誰も霧に入れず、外に取り残されたNPCはリーダーNPC（ローカルLLM）が撤退命令を出し、コードが確実に連れ戻します。<span class="tag">実装中</span></li>
+<li><b>次の段階「破損した基地と閉霧中のタワーディフェンス」を設計しました。</b>建造物の数値の初案もまとめました。<span class="tag">設計段階</span></li>
+<li><b>新しい建造物の美術素材を9点制作しました。</b>（機関砲、蓄電池、風力発電機など）</li>
+</ul>
+
+<h2>2. マップの新ルール：開霧／閉霧サイクル</h2>
+<h3>なぜ変えたか</h3>
+<p>以前は「日ごとにランダムな場所にエリアが生成される」方式でした。今期はこれを改め、拠点は固定・周囲は常に霧とし、<b>「霧が開いている限られた時間だけ外に出られる」</b>という時間のリズムを作りました。</p>
+<h3>ルール</h3>
+<table>
+<tr><th>項目</th><th>内容</th><th>理由</th></tr>
+<tr><td>サイクル</td><td>開始時は閉霧10分 → 開霧6分 → 閉霧10分 …を繰り返す（ゲーム内時間。ポーズ中・オープニング演出中は止まる）</td><td>「準備する時間」と「外へ出る時間」を交互に作るため</td></tr>
+<tr><td>予告</td><td>閉霧の60秒前に通知、画面上部に残り時間を常に表示</td><td>NPCを戻す判断の猶予をプレイヤーに与えるため</td></tr>
+<tr><td>霧の中のペナルティ</td><td>霧の中ではSAN値（正気度）が10秒ごとに−1、拠点から5マス離れるごとにさらに−1</td><td>遠くへ行くほど危険、という分かりやすいリスクにするため</td></tr>
+<tr><td>エリア</td><td>開霧時に拠点の外縁に探索エリアが開き、閉霧時に消える。資源はエリアの中にしか置かれない</td><td>外出に明確な目的地を与えるため</td></tr>
+</table>
+<figure><img src="file:///C:/Users/61608/.aba-console/outbox/jishu/2026-12-04_开雾与圈地/01_合雾中_营地.png" style="max-height:40mm">
+<figcaption>図1　閉霧中の拠点。拠点の外はすべて霧で、画面上部に開霧までの残り時間が表示される</figcaption></figure>
+</div>
+
+<div class="page">
+<h3>エリアの形のランダム生成</h3>
+<p>以前は長方形のエリアでしたが、<b>小さなブロックを継ぎ足して育てる方式</b>に変更しました。ランダムでありながら「遊べない形」にならないよう、次の条件をコードで保証しています。</p>
+<ul>
+<li>面積は36〜100マスの間でランダム</li>
+<li>一番狭い所でも3マス以上（NPCが通れない細い通路を作らない）</li>
+<li>穴があれば埋める、必ず拠点に接してつながっている</li>
+<li>壁・水・他のエリアを避ける</li>
+</ul>
+<p>実装前に同じアルゴリズムを別のプログラムで再現し、<b>200回生成して全て条件を満たすこと</b>を確認しました（面積は38〜100マスに分布、200回とも異なる形）。</p>
+<p style="font-size:9pt;color:#555">※ 本来のゲーム画面は非常に暗く（夜は懐中電灯の範囲しか見えない）、形が分かるよう撮影時のみ環境光を明るくしています。</p>
+<h3>AIとの役割分担</h3>
+<div class="box">エリアの「物語」（どんな場所か）はAIディレクターが語りますが、<b>位置・時間・形はすべてコードが決めます</b>。AIの出力が不安定でもゲームのルールが壊れないようにするためです。</div>
+<div class="g2">
+<figure><img src="file:///C:/Users/61608/.aba-console/outbox/jishu/2026-12-04_开雾与圈地/02_开雾_随机形状1.png"><figcaption>図2　開霧1回目（南側・80マス）</figcaption></figure>
+<figure><img src="file:///C:/Users/61608/.aba-console/outbox/jishu/2026-12-04_开雾与圈地/03_开雾_随机形状2.png"><figcaption>図3　開霧2回目（北側・76マス）</figcaption></figure>
+<figure><img src="file:///C:/Users/61608/.aba-console/outbox/jishu/2026-12-04_开雾与圈地/04_开雾_随机形状3.png"><figcaption>図4　開霧3回目（南側・52マス）</figcaption></figure>
+<figure><img src="file:///C:/Users/61608/.aba-console/outbox/jishu/2026-12-04_开雾与圈地/05_开雾_随机形状4.png"><figcaption>図5　開霧4回目（南側・80マス）</figcaption></figure>
+</div>
+</div>
+
+<div class="page">
+<h2 style="break-before:page">3. NPCの外出ルールとAIの役割分担 <span class="tag">実装中</span></h2>
+<h3>問題</h3>
+<p>開霧サイクルを入れた結果、NPCが霧の開閉に関係なく自分で霧の中へ物資を探しに行ってしまう問題が見つかりました。「物資探し」に入る経路が3つ（ルールによる判断、LLMによる自発的な意図、プレイヤーの指示）あり、どれも霧の状態を確認していなかったためです。</p>
+<h3>ルール</h3>
+<ul>
+<li><b>閉霧中は誰もNPCを霧の中に行かせられない。</b>LLMに渡す行動の選択肢から「物資探し」自体を外し、もし選ばれてもコードが止めて別の行動に置き換えます。</li>
+<li><b>開霧中の外出先は開いているエリアに限定。</b>物資は実際にエリアまで行かないと手に入りません。</li>
+<li><b>閉霧の60秒前</b>になると、エリアにいるNPCは自動で拠点へ戻り始めます。</li>
+<li><b>閉霧時にまだ外にいるNPCには、リーダーNPCが撤退命令を出します。</b></li>
+</ul>
+<table>
+<tr><th>担当</th><th>やること</th></tr>
+<tr><td>コード</td><td>閉霧の瞬間に拠点の外にいるNPCを全員リストアップし、リーダーに渡す</td></tr>
+<tr><td>リーダーNPC（ローカルLLM 14B）</td><td>自分の性格・口調で撤退命令を「言う」</td></tr>
+<tr><td>コード</td><td>リーダーが何を言ったかに関係なく、リストの全員を最短経路で拠点に戻す</td></tr>
+<tr><td>保険（フォールバック）</td><td>リーダーが10秒以内に応答しない・エラー・リーダー自身が霧の中、の場合はテンプレートの台詞で撤退させる</td></tr>
+</table>
+<div class="box"><b>設計の意図：</b>同じ一つの命令でも、「表現」はLLMに任せ、「実行と保証」はルールに任せています。LLMが失敗しても「台詞が少し不自然になる」だけで、「NPCが戻ってこない」というロジックの破綻は起きません。本研究の中心的な考え方である<b>「LLMは表現、コードは判断」</b>を具体的に示す例です。</div>
+
+</div><div class="page">
+<h2>4. 次の段階の設計：破損した基地と閉霧中のタワーディフェンス <span class="tag">設計段階</span></h2>
+<ul>
+<li><b>壊れた基地からスタート：</b>端末機・発電機・砲台を修理していく。最初の閉霧（10分）の間に基本部分が直せる数値にし、初心者が詰まらないようにする。</li>
+<li><b>1日 = 開霧サイクル2回（約32分）。</b>最初の2日は準備期間とし、<b>3日目から閉霧中に怪物が襲ってくる。</b></li>
+<li><b>怪物の出現：AIディレクター＋日ごとの怪物表。</b>AIが決めるのは「いつ出すか」「何体出すか」の2つだけ。種類と上限はコードの表で固定し（3〜4日目は感染した研究員のみ・最大6体、など）、序盤に強敵が出て詰む事態を防ぎます。AIが失敗した場合は、コードが閉霧の中盤に上限の半分を出現させます。</li>
+<li><b>信号安定器による領地拡張：</b>建てると周囲を霧から取り戻せるが、電力を消費する。停電すると60秒で霧が戻り、3分で領地を失う。領地を広げるほど防衛が大変になり、一方的に有利になり続けないようにする。</li>
+</ul>
+<table>
+<tr><th>建造物</th><th>役割</th><th>数値（初案・試遊で調整）</th></tr>
+<tr><td>ABA61-A 機関砲</td><td>自動で怪物を撃つ。電力と弾を消費</td><td>1発18ダメージ・毎分900発、射程12マス、射撃範囲は設置方向の90°</td></tr>
+<tr><td>蓄電池</td><td>発電不足を補う</td><td>容量50、青い光の明るさが残量を表す</td></tr>
+<tr><td>風力発電機</td><td>発電</td><td>風の強さで 0.1〜10</td></tr>
+<tr><td>有刺鉄線</td><td>通れるが怪物を減速・ダメージ</td><td>移動速度−50%、毎秒2ダメージ</td></tr>
+<tr><td>土嚢の壁</td><td>移動と射線を遮る</td><td>耐久300</td></tr>
+<tr><td>見張り台</td><td>NPCが乗ると射程が伸び、壁越しに撃てる</td><td>射程×1.5</td></tr>
+</table>
+</div>
+
+<div class="page">
+<h2>5. 新しい美術素材</h2>
+<p>タワーディフェンス用の建造物9点を制作しました。電線・水管・有刺鉄線は、引き伸ばさずに経路に沿って並べることで長さを自由に変えられる構成にしています。</p>
+<div class="g3">
+<figure><img src="file:///C:/Users/61608/.aba-console/outbox/fangan/2026-12-04_素材预览/ABA61-A机炮.png"><figcaption>ABA61-A 機関砲</figcaption></figure>
+<figure><img src="file:///C:/Users/61608/.aba-console/outbox/fangan/2026-12-04_素材预览/蓄电池.png"><figcaption>蓄電池</figcaption></figure>
+<figure><img src="file:///C:/Users/61608/.aba-console/outbox/fangan/2026-12-04_素材预览/风力发电机 2.png"><figcaption>風力発電機</figcaption></figure>
+<figure><img src="file:///C:/Users/61608/.aba-console/outbox/fangan/2026-12-04_素材预览/倒刺圈.png"><figcaption>有刺鉄線</figcaption></figure>
+<figure><img src="file:///C:/Users/61608/.aba-console/outbox/fangan/2026-12-04_素材预览/沙墙.png"><figcaption>土嚢の壁</figcaption></figure>
+<figure><img src="file:///C:/Users/61608/.aba-console/outbox/fangan/2026-12-04_素材预览/瞭望塔.png"><figcaption>見張り台</figcaption></figure>
+<figure><img src="file:///C:/Users/61608/.aba-console/outbox/fangan/2026-12-04_素材预览/信号稳定器.png"><figcaption>信号安定器</figcaption></figure>
+<figure><img src="file:///C:/Users/61608/.aba-console/outbox/fangan/2026-12-04_素材预览/电线.png"><figcaption>電線</figcaption></figure>
+<figure><img src="file:///C:/Users/61608/.aba-console/outbox/fangan/2026-12-04_素材预览/水管.png"><figcaption>水管（装飾）</figcaption></figure>
+</div>
+<figure><img src="file:///C:/Users/61608/.aba-console/outbox/sheji/2026-12-04_建造物素材预览/尺寸对比.png" style="max-height:38mm"><figcaption>図6　建造物のサイズ比較（キャラクターとの対比）</figcaption></figure>
+
+<h2>6. 今後の予定</h2>
+<ol>
+<li>NPC外出ルールの実装完了とテスト</li>
+<li>開霧／閉霧の視覚演出（エリアの起点から波紋のように霧が晴れていく表現、閉霧前の二段階の予告）</li>
+<li>新しい建造物のゲームへの組み込みと、機関砲の射撃アニメーション</li>
+<li>信号安定器による領地拡張</li>
+<li>破損した基地のスタートと、閉霧中のタワーディフェンス</li>
+</ol>
+</div>
+</body></html>
