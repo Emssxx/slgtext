@@ -733,6 +733,10 @@ public class Enemy : MonoBehaviour
             BuildBar();
             return;
         }
+        // 12-13：普通怪（一张图）也挂一个 SortingGroup，按本物体位置（和 NPC 一样的「脚底」基准）比前后，
+        //   不再按图片中心（腰部）排，免得和 NPC 混在一起时前后差半个身位
+        UnityEngine.Rendering.SortingGroup bodyGroup = gameObject.AddComponent<UnityEngine.Rendering.SortingGroup>();
+        bodyGroup.sortingOrder = 1;                                         // 和 NPC、建筑同层
         GameObject b = new GameObject("Body");
         _bodyT = b.transform;
         _bodyT.SetParent(transform, false);
@@ -741,7 +745,7 @@ public class Enemy : MonoBehaviour
         Sprite art = Resources.Load<Sprite>("EnemyArt/" + Def.id);
         _body.sprite = art != null ? art : Placeholder(Def);
         _body.color = Color.white;
-        _body.sortingOrder = 1;   // 和 NPC 同层（建筑是 0）
+        _body.sortingOrder = 1;   // 在自己的 SortingGroup 里（整体和 NPC、建筑同层）
         float h = _body.sprite != null ? _body.sprite.bounds.size.y : 1f;
         _bodyScale = h > 0.01f ? 0.9f * Def.scale / h : Def.scale;   // 高度 ≈ 0.9 × 体型（体型 1 和 NPC 差不多高）
         _bodyT.localScale = new Vector3(_bodyScale, _bodyScale, 1f);

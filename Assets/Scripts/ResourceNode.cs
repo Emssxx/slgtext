@@ -81,9 +81,9 @@ public class ResourceNode : MonoBehaviour
         if (s.kind == ResourceKind.Grass) sr.sortingOrder = -1;  // 草：地面装饰层，永远在脚下
         else
         {
-            // 树：第 0 层（和建筑同层），永远在 NPC（1）下面，NPC 走到树后面也不会被树冠挡住
-            // 石头 / 矿石：还是和 NPC 同一层，按 Y 前后遮挡
-            sr.sortingOrder = s.kind == ResourceKind.Tree ? 0 : 1;
+            // 12-13（方案卡「12-12 截图问题修正」审查后的决定）：树也和 NPC、建筑同层，按 Y 前后遮挡
+            //   （越靠下越在前；NPC 走到树后面会被树冠挡住，以后靠透视窗透出来）。石头 / 矿石本来就是这样。
+            sr.sortingOrder = BuildManager.YSortOrder;
             sr.spriteSortPoint = SpriteSortPoint.Pivot;           // 按轴心（根部）排，不按图片中心
         }
         sr.flipX = (s.variant & 0x100) != 0;

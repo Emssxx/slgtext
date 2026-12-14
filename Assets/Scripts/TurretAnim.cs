@@ -86,6 +86,8 @@ public class TurretAnim : MonoBehaviour
         public Layout layout;
         public Transform root, gun, muzzle, eject;
         public Vector3 gunRestPos;
+        public Transform deck;                 // 纵向的旋转甲板（朝上时要跟着枪一起绕旋转点翻）
+        public Vector3 deckRestPos, ejectRestPos;
         public SpriteRenderer barrel1, barrel2, lightPower, lightAmmo, flash;
         public Light2D flashLight;
     }
@@ -151,6 +153,13 @@ public class TurretAnim : MonoBehaviour
     [Header("灯")]
     public Color ammoLowColor = new Color32(0xE8, 0xD2, 0x7A, 0xFF);   // 弹药快没时闪的黄
     public float ammoBlinkPeriod = 0.5f;
+
+    [Header("缺电 / 缺弹状态图标（基础版，设计部提示单；以后 UI 改版再换）")]
+    public bool showStatusIcon = true;
+    public float iconSize = 0.35f;                 // 图标边长（单位）
+    public float iconGap = 0.3f;                   // 离炮台图边缘多远（朝上：底座下面；其他：图顶上面）
+    public Color iconWarnColor = new Color32(0xE8, 0xD2, 0x7A, 0xFF);   // 缺电 / 缺弹：警告黄
+    public Color iconLowColor = new Color32(0x9F, 0xE8, 0xC0, 0xFF);    // 弹药低：淡绿（只是提示）
 
     public System.Action<Vector3, Vector3> OnShot;  // 每发一枪：枪口世界坐标、射击方向（世界）
 
@@ -237,6 +246,7 @@ public class TurretAnim : MonoBehaviour
                 case "Barrel2": r.barrel2 = sr; sr.enabled = false; break;  // 第 2 张先藏起来（PSD 里也是隐藏的）
                 case "LightPower": r.lightPower = sr; RenderMats.MakeUnlit(sr); break;   // 灯自己发光：暗处也看得见
                 case "LightAmmo": r.lightAmmo = sr; RenderMats.MakeUnlit(sr); break;
+                case "Deck": r.deck = go.transform; r.deckRestPos = go.transform.localPosition; break;   // 旋转甲板
             }
         }
 
@@ -246,6 +256,7 @@ public class TurretAnim : MonoBehaviour
         r.eject = new GameObject("ShellEject").transform;                  // 蛋壳弹出点
         r.eject.SetParent(r.root, false);
         r.eject.localPosition = Local(L, L.ejectPx);
+        r.ejectRestPos = r.eject.localPosition;
 
         GameObject f = new GameObject("Flash");
         f.transform.SetParent(r.muzzle, false);
@@ -259,8 +270,17 @@ public class TurretAnim : MonoBehaviour
         return r;
     }
 
+    // 朝上：纵向图只把枪（炮身、枪管、甲板）绕机炮旋转点上下翻，底座不翻（设计部 #039）
+    bool GunFlippedUp => _rig != null && _rig == _rigV && facing == Facing.Up;
+
+    // 枪口朝哪（这套布局的本地方向）：朝上时枪掉了个头
+    Vector3 ForwardLocal => _rig == null ? Vector3.right : GunFlippedUp ? -(Vector3)_rig.layout.forward : (Vector3)_rig.layout.forward;
+
     // 现在枪口朝哪（世界方向）
-    Vector3 ForwardWorld => _rig != null ? _rig.root.TransformDirection(_rig.layout.forward).normalized : Vector3.right;
+    Vector3 ForwardWorld => _rig != null ? _rig.root.TransformDirection(ForwardLocal).normalized : Vector3.right;
+
+    // 本地坐标绕机炮旋转点那条水平线上下镜像（朝上时用）
+    Vector3 MirrorAtGun(Vector3 p) => new Vector3(p.x, 2f * _rig.gunRestPos.y - p.y, p.z);
 
     // 建造时设置朝向（BuildManager 放蓝图时发消息）：0 右、1 下、2 左、3 上
     public void SetBuildFacing(int f)
@@ -288,12 +308,15 @@ public class TurretAnim : MonoBehaviour
         UpdateBarrel(dt);
         UpdateFlashAndRecoil(dt);
         UpdateLights();
+        UpdateStatusIcon(dt);
         UpdateShells(dt);
         UpdateBullets(dt);
         UpdateSmoke(dt);
     }
 
-    // 按朝向选横向 / 纵向那一套，并镜像：右 = 横向原图、左 = 横向左右翻转、下 = 纵向原图、上 = 纵向上下翻转
+    // 按朝向选横向 / 纵向那一套，并镜像：右 = 横向原图、左 = 横向左右翻转、下 = 纵向原图、
+    // 上 = 纵向图只翻枪（12-13 设计部 #039：底座 V_Base、弹药箱 V_AmmoBox 和朝下一模一样；
+    //      炮身 V_Body、枪管 V_Barrel1/2、甲板 V_Deck、枪口、抛壳点绕「机炮旋转点」上下翻）
     void ApplyFacing()
     {
         if (_rigH == null || _rigV == null) return;
@@ -306,7 +329,20 @@ public class TurretAnim : MonoBehaviour
             _rigH.root.gameObject.SetActive(!vertical);
             _rigV.root.gameObject.SetActive(vertical);
         }
-        _rig.root.localScale = new Vector3(facing == Facing.Left ? -1f : 1f, facing == Facing.Up ? -1f : 1f, 1f);
+        _rig.root.localScale = new Vector3(facing == Facing.Left ? -1f : 1f, 1f, 1f);   // 整套只会左右翻（朝左）
+        if (vertical)
+        {
+            bool up = facing == Facing.Up;
+            // 枪（炮身、枪管、枪口都挂在 GunPivot 下面，GunPivot 就在旋转点上）：上下翻
+            _rigV.gun.localScale = new Vector3(1f, up ? -1f : 1f, 1f);
+            // 甲板和抛壳点不在 GunPivot 下面：按旋转点镜像位置（甲板的图再上下翻）
+            if (_rigV.deck != null)
+            {
+                _rigV.deck.localPosition = up ? MirrorAtGun(_rigV.deckRestPos) : _rigV.deckRestPos;
+                _rigV.deck.localScale = new Vector3(1f, up ? -1f : 1f, 1f);
+            }
+            if (_rigV.eject != null) _rigV.eject.localPosition = up ? MirrorAtGun(_rigV.ejectRestPos) : _rigV.ejectRestPos;
+        }
         // 原点：建造时放在占地中心（横向脚底比中心低 0.5；朝上翻转后纵向不用挪）；测试场景本物体就是脚底
         float down = centerOnFootprint ? _rig.layout.anchorFromCenter : (vertical ? -0.55f : 0f);
         _rig.root.localPosition = new Vector3(0f, -down, 0f);
@@ -417,7 +453,7 @@ public class TurretAnim : MonoBehaviour
         _recoil = Mathf.MoveTowards(_recoil, 0f, dt / Mathf.Max(0.001f, recoilReturn));   // 慢慢回正
         if (_rig.gun != null)
         {
-            Vector3 back = -(Vector3)_rig.layout.forward;                                      // 往枪口的反方向退（镜像时跟着翻，照样是往后）
+            Vector3 back = -ForwardLocal;                                                      // 往枪口的反方向退（朝上时枪掉了头，照样是往后）
             _rig.gun.localPosition = _rig.gunRestPos + back * recoilDistance * _recoil;
             _rig.gun.localRotation = Quaternion.Euler(0f, 0f, _rig.layout.tilt ? recoilAngle * _recoil : 0f);   // 横向：枪口往上扬
         }
@@ -435,6 +471,139 @@ public class TurretAnim : MonoBehaviour
             else if (ammo01 < 0.2f) SetLight(_rig.lightAmmo, (Time.time % ammoBlinkPeriod) < ammoBlinkPeriod * 0.5f ? ammoLowColor : off);
             else SetLight(_rig.lightAmmo, Color.white);
         }
+    }
+
+    // ============ 缺电 / 缺弹状态图标 ============
+    // 四个朝向共用一个图标，不跟着炮身转、不翻转：
+    //   位置：炮台图顶边往上 0.3（朝上时枪管往上伸会挡住 → 改放到底座底边往下 0.3）、水平居中；大小 0.35；
+    //   缺电 = 闪电（黄）；缺弹 = 子弹（黄）；弹药 < 20% = 子弹（淡绿）；同时缺电缺弹只显示缺电；
+    //   出现时 0.15 秒从 0 放大到 1；缺电 / 缺弹时 1 秒一次闪烁（透明度 1 ↔ 0.4）。
+    Transform _icon;
+    SpriteRenderer _iconBg, _iconSym;
+    int _iconState;                        // 0 不显示、1 缺电、2 缺弹、3 弹药低
+    float _iconPop, _iconTime;
+    Facing _iconFacing = (Facing)(-1);     // 上次按哪个朝向摆的位置（朝向变了才重新量）
+    static Sprite _iconBgSprite, _iconBolt, _iconBullet;
+
+    void UpdateStatusIcon(float dt)
+    {
+        int want = !showStatusIcon ? 0 : !powered ? 1 : ammo01 <= 0f ? 2 : ammo01 < 0.2f ? 3 : 0;
+        if (want == 0)
+        {
+            if (_icon != null && _icon.gameObject.activeSelf) _icon.gameObject.SetActive(false);
+            _iconState = 0;
+            return;
+        }
+        if (_icon == null) BuildStatusIcon();
+        if (!_icon.gameObject.activeSelf) _icon.gameObject.SetActive(true);
+        if (_iconState == 0) _iconPop = 0f;                                   // 刚出现：从 0 放大
+        if (want != _iconState) _iconSym.sprite = want == 1 ? _iconBolt : _iconBullet;
+        _iconState = want;
+        if (_iconFacing != facing) { PlaceStatusIcon(); _iconFacing = facing; }
+
+        _iconPop = Mathf.Min(1f, _iconPop + dt / 0.15f);
+        _icon.localScale = Vector3.one * _iconPop;
+        _iconTime += dt;
+        float a = want == 3 ? 1f : Mathf.Lerp(0.4f, 1f, 0.5f + 0.5f * Mathf.Cos(_iconTime * Mathf.PI * 2f));   // 1 秒一个来回
+        Color c = want == 3 ? iconLowColor : iconWarnColor;
+        _iconSym.color = new Color(c.r, c.g, c.b, a);
+        _iconBg.color = new Color(1f, 1f, 1f, a);
+    }
+
+    void BuildStatusIcon()
+    {
+        MakeIconSprites();
+        GameObject go = new GameObject("StatusIcon");
+        go.transform.SetParent(transform, false);                             // 挂在机炮本体上：不在横 / 纵那两套里，所以不跟着翻
+        SortingGroup sg = go.AddComponent<SortingGroup>();
+        sg.sortAtRoot = true;                                                 // 不跟机炮一起排：永远盖在人和建筑上面（像头顶的提示）
+        sg.sortingOrder = 56;
+        _icon = go.transform;
+        _iconBg = NewIconPart("Frame", _iconBgSprite, 0);
+        _iconSym = NewIconPart("Symbol", _iconBolt, 1);
+    }
+
+    SpriteRenderer NewIconPart(string name, Sprite s, int order)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(_icon, false);
+        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = s;
+        sr.sortingOrder = order;
+        RenderMats.MakeUnlit(sr);                                             // 自己发光：天黑也看得见
+        return sr;
+    }
+
+    // 按现在这套图的外框摆图标：朝上 = 底座下面，其他 = 图顶上面
+    void PlaceStatusIcon()
+    {
+        if (_rig == null || _icon == null) return;
+        bool any = false;
+        Bounds b = default(Bounds);
+        foreach (SpriteRenderer sr in _rig.root.GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            if (sr == null || sr.sprite == null || !sr.enabled || sr == _rig.flash) continue;   // 枪火、藏起来的图不算
+            Bounds wb = sr.bounds;
+            Vector3 lo = transform.InverseTransformPoint(wb.min), hi = transform.InverseTransformPoint(wb.max);
+            Bounds lb = new Bounds((lo + hi) * 0.5f, new Vector3(Mathf.Abs(hi.x - lo.x), Mathf.Abs(hi.y - lo.y), 0f));
+            if (!any) { b = lb; any = true; } else b.Encapsulate(lb);
+        }
+        if (!any) return;
+        float half = iconSize * 0.5f;
+        float y = facing == Facing.Up ? b.min.y - iconGap - half : b.max.y + iconGap + half;
+        _icon.localPosition = new Vector3(b.center.x, y, 0f);
+    }
+
+    // 代码画三张图（64×64）：深底 + 四角框、闪电、子弹。符号画成白色，用颜色染成黄 / 绿。
+    void MakeIconSprites()
+    {
+        if (_iconBgSprite != null) return;
+        const int N = 64;
+        float ppu = N / Mathf.Max(0.05f, iconSize);                           // 64 像素 = 0.35 单位
+        Color clear = new Color(1f, 1f, 1f, 0f);
+        Color bg = new Color32(0x0B, 0x14, 0x10, 0xCC);                       // #0B1410，alpha 0.8
+        Color corner = new Color32(0x9F, 0xE8, 0xC0, 0xFF);                   // 四角框：终端绿
+        Texture2D tb = NewIconTex(N), tl = NewIconTex(N), tu = NewIconTex(N);
+        // 闪电（多边形，坐标原点左下）
+        Vector2[] bolt = { new Vector2(38, 60), new Vector2(16, 30), new Vector2(30, 30), new Vector2(24, 4), new Vector2(48, 36), new Vector2(34, 36), new Vector2(44, 60) };
+        for (int y = 0; y < N; y++)
+            for (int x = 0; x < N; x++)
+            {
+                // 深底 + 四角框（每个角一个 L 形：长 16、粗 4）
+                bool edgeX = x < 4 || x >= N - 4, edgeY = y < 4 || y >= N - 4;
+                bool nearX = x < 16 || x >= N - 16, nearY = y < 16 || y >= N - 16;
+                bool isCorner = (edgeX && nearY) || (edgeY && nearX);
+                tb.SetPixel(x, y, isCorner ? corner : bg);
+                // 闪电
+                tl.SetPixel(x, y, InPoly(bolt, x + 0.5f, y + 0.5f) ? Color.white : clear);
+                // 子弹：弹头（上面圆尖）+ 弹身 + 底缘
+                bool body = x >= 24 && x < 40 && y >= 12 && y < 38;
+                float t = (y - 38f) / 16f;
+                bool tip = y >= 38 && y < 54 && Mathf.Abs(x + 0.5f - 32f) <= 8f * Mathf.Sqrt(Mathf.Max(0f, 1f - t * t));
+                bool rim = x >= 22 && x < 42 && y >= 7 && y < 12;
+                tu.SetPixel(x, y, body || tip || rim ? Color.white : clear);
+            }
+        tb.Apply(); tl.Apply(); tu.Apply();
+        Rect r = new Rect(0, 0, N, N);
+        Vector2 mid = new Vector2(0.5f, 0.5f);
+        _iconBgSprite = Sprite.Create(tb, r, mid, ppu);
+        _iconBolt = Sprite.Create(tl, r, mid, ppu);
+        _iconBullet = Sprite.Create(tu, r, mid, ppu);
+    }
+
+    static Texture2D NewIconTex(int n)
+    {
+        Texture2D t = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+        return t;
+    }
+
+    // 点在不在多边形里（射线法）
+    static bool InPoly(Vector2[] p, float x, float y)
+    {
+        bool inside = false;
+        for (int i = 0, j = p.Length - 1; i < p.Length; j = i++)
+            if ((p[i].y > y) != (p[j].y > y) && x < (p[j].x - p[i].x) * (y - p[i].y) / (p[j].y - p[i].y) + p[i].x) inside = !inside;
+        return inside;
     }
 
     // 换灯的颜色，但保留原来的透明度（建造蓝图是半透明的）

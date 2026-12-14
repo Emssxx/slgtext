@@ -65,7 +65,7 @@ public class BuildManager : MonoBehaviour
         _overlayTimer -= Time.unscaledDeltaTime;
         if (_overlayTimer <= 0f) { _overlayTimer = 1f; RefreshWholeOverlay(); }
         // R：能转向的建筑（机炮）换朝向：右 → 下 → 左 → 上
-        if (_selectedData != null && _selectedData.rotatable && Keyboard.current.rKey.wasPressedThisFrame && !ChatManager.InputFocused)
+        if (_selectedData != null && _selectedData.rotatable && Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame && !ChatManager.InputFocused)   // 没接键盘时 Keyboard.current 是空的：先判空
             _facing = (_facing + 1) % 4;
         UpdateHoverPreview();
         FlushOverlay();
@@ -508,6 +508,12 @@ public class BuildManager : MonoBehaviour
     // ——工具方法——————————————————————————————————————————
 
     // 设置GameObject根级SpriteRenderer的透明度
+    // 排序锚点（见 ApplyYSort）：下面的建筑被删掉后，锚点也跟着删掉，不留空物体。
+    public class SortAnchor : MonoBehaviour
+    {
+        void OnTransformChildrenChanged() { if (transform.childCount == 0) Destroy(gameObject); }
+    }
+
     // ============ 前后遮挡（12-13 用户定：Y 越小，图层越靠前）============
     // 规则：NPC、敌人、建筑都在排序顺序 1（同一层），同一层里由渲染器按 Y 轴排：画面越靠下越在前面。
     //   （渲染器资源 Transparency Sort Mode = Custom Axis (0,1,0)，见 TerrainSystem.SetupSorting 的说明）
@@ -525,6 +531,20 @@ public class BuildManager : MonoBehaviour
         UnityEngine.Rendering.SortingGroup sg = go.GetComponent<UnityEngine.Rendering.SortingGroup>();
         if (sg == null) sg = go.AddComponent<UnityEngine.Rendering.SortingGroup>();
         sg.sortingOrder = YSortOrder;
+
+        // 12-13（审查 #042 后的决定）：统一按「脚底」排序 = 占地的下沿（和 NPC 按站的位置比前后一致）。
+        //   SortingGroup 只能按自己物体的位置排，而建筑物体在占地中心，所以外面套一个看不见的「排序锚点」父物体，
+        //   放在占地下沿正中；建筑本身位置不变。能穿过的建造物（箱子、倒刺圈）这样就不会在人走到一半时突然翻前后。
+        BuildingFootprint fp = go.GetComponent<BuildingFootprint>();
+        GridManager grid = GridManager.Instance;
+        if (fp == null || grid == null || go.transform.parent != null) return;
+        float bottom = go.transform.position.y - fp.size.y * grid.cellSize * 0.5f;   // 占地下沿
+        GameObject anchor = new GameObject(go.name + "_SortAnchor");
+        anchor.transform.position = new Vector3(go.transform.position.x, bottom, go.transform.position.z);
+        UnityEngine.Rendering.SortingGroup outer = anchor.AddComponent<UnityEngine.Rendering.SortingGroup>();
+        outer.sortingOrder = YSortOrder;                                  // 外层决定和别人的前后；里层只管自己几张图的前后
+        anchor.AddComponent<SortAnchor>();                                // 建筑没了（拆掉 / 取消）锚点自己删掉
+        go.transform.SetParent(anchor.transform, true);                   // true = 保持建筑原来的世界位置
     }
 
     void SetSpriteAlpha(GameObject go, float alpha)

@@ -91,7 +91,7 @@ public class BlueprintDesigner : MonoBehaviour
     Tool _tool = Tool.Place;
     Blueprint _bp, _draft;
     BuildableData _sel;
-    int _facing;                        // 能转向的建筑放下去朝哪：0 右、1 下、2 左、3 上（Tab 转）
+    int _facing;                        // 能转向的建筑放下去朝哪：0 右、1 下、2 左、3 上（R 转）
     PowerNode _wireA;
     readonly List<UndoStep> _undo = new List<UndoStep>();
     bool _dragging, _dragShift, _panning, _rightDown, _middleDown, _introPending;
@@ -726,7 +726,7 @@ public class BlueprintDesigner : MonoBehaviour
         for (int d = 0; d <= 9; d++) if (DigitDown(kb, d)) { PickKey(d); return; }
         if ((kb.ctrlKey.isPressed || kb.leftCtrlKey.isPressed) && kb.zKey.wasPressedThisFrame) { Undo(); return; }
         if (kb.deleteKey.wasPressedThisFrame && _mode == Mode.Edit) SetTool(_tool == Tool.Delete ? Tool.Place : Tool.Delete);
-        if (kb.tabKey.wasPressedThisFrame && _mode == Mode.Edit && _tool == Tool.Place && _sel != null && _sel.rotatable) RotateFacing();   // Tab：转朝向
+        if (kb.rKey.wasPressedThisFrame && _mode == Mode.Edit && _tool == Tool.Place && _sel != null && _sel.rotatable) RotateFacing();   // R：转朝向（12-13 统一成 R，和旧建造入口一样）
     }
 
     static bool DigitDown(Keyboard kb, int d)
@@ -779,7 +779,7 @@ public class BlueprintDesigner : MonoBehaviour
         {
             Vector2Int size = d.FootprintSize(GridManager.Instance != null ? GridManager.Instance.cellSize : 1f);
             string msg = "> " + LF("bp_con_selected", d.LocalizedName, size.x + "×" + size.y);
-            if (d.rotatable) msg += "　" + LF("bp_con_facing", FacingName(_facing));   // 能转向的：提示按 Tab 转
+            if (d.rotatable) msg += "　" + LF("bp_con_facing", FacingName(_facing));   // 能转向的：提示按 R 转
             _con.Feedback(msg, DimC, 4f);
         }
     }
@@ -789,7 +789,7 @@ public class BlueprintDesigner : MonoBehaviour
     // 选中的建筑占地（能转向的按当前朝向，朝上下时宽高对调）
     Vector2Int SelSize() => _sel.FootprintSize(GridManager.Instance.cellSize, _facing);
 
-    // Tab：右 → 下 → 左 → 上
+    // R：右 → 下 → 左 → 上
     void RotateFacing()
     {
         _facing = (_facing + 1) % 4;

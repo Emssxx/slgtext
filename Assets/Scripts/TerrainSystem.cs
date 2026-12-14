@@ -170,7 +170,7 @@ public class TerrainSystem : MonoBehaviour
         {
             if (tm == null || tm.transform.IsChildOf(transform)) continue;
             NavMeshModifier mod = tm.GetComponent<NavMeshModifier>();
-            if (mod != null && mod.overrideArea && mod.area == 1) { _walls.Add(tm); continue; } // 墙：Not Walkable
+            if (mod != null && mod.overrideArea && mod.area == 1) { _walls.Add(tm); YSortWalls(tm.GetComponent<TilemapRenderer>()); continue; } // 墙：Not Walkable
             if (_ground == null && (mod != null || tm.name.ToLowerInvariant().Contains("ground"))) _ground = tm;
         }
         _sceneGrid = _ground != null ? _ground.layoutGrid : _walls.Count > 0 ? _walls[0].layoutGrid : null;
@@ -374,7 +374,7 @@ public class TerrainSystem : MonoBehaviour
         go.transform.SetParent(_coarseGrid.transform, false);
         Tilemap tm = go.AddComponent<Tilemap>();
         TilemapRenderer tr = go.AddComponent<TilemapRenderer>();
-        tr.sortingOrder = 0; // 和原来的墙一样
+        YSortWalls(tr);      // 和原来的墙一样：和 NPC / 建筑同层，按 Y 前后遮挡
         int wc = Map.width / sub, hc = Map.height / sub;
         for (int cx = -1; cx <= wc; cx++)
         {
@@ -393,6 +393,16 @@ public class TerrainSystem : MonoBehaviour
     {
         Vector3 center = new Vector3(_grid.origin.x + (cx + 0.5f) * coarseSize, _grid.origin.y + (cy + 0.5f) * coarseSize, 0f);
         tm.SetTile(_coarseGrid.WorldToCell(center), t);
+    }
+
+    // 12-13（方案卡「12-12 截图问题修正」审查后的决定）：墙也按 Y 前后遮挡。
+    //   墙是 Tilemap：默认整张图当一块排（Chunk），改成 Individual = 每块墙砖各按自己的位置排，
+    //   NPC 走到北墙后面就会被墙挡住。只在运行时改，场景文件不动。
+    static void YSortWalls(TilemapRenderer tr)
+    {
+        if (tr == null) return;
+        tr.mode = TilemapRenderer.Mode.Individual;
+        tr.sortingOrder = BuildManager.YSortOrder;
     }
 
     // 镜头按 Y 轴排序：同一排序层里越靠下越在前（树 / 石头 / 矿石和 NPC 都在第 1 层）。

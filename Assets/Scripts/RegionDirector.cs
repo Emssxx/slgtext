@@ -649,7 +649,8 @@ public class RegionDirector : MonoBehaviour
                 go.transform.position = c + new Vector3(0f, -depth * 0.5f, 0f);   // 图的轴心在桌脚：放在占地的下沿
                 SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = sprite;
-                sr.sortingOrder = 0;                                              // 和建筑同层
+                sr.sortingOrder = BuildManager.YSortOrder;                        // 12-13：和 NPC / 建筑同层，按 Y 前后遮挡
+                sr.spriteSortPoint = SpriteSortPoint.Pivot;                       // 按桌脚（轴心）比前后，不按图片中心
                 GameObject nav = new GameObject("TableNav");                      // 看不见的方块：这块地不能走
                 nav.layer = 2;
                 nav.transform.SetParent(go.transform, false);
