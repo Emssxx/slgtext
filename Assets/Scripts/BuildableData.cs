@@ -105,7 +105,7 @@ public class BuildableData : ScriptableObject
     public float turretRpm = 0f;             // 每分钟几发
     public float turretRangeCells = 0f;      // 射程（格）
     public float turretSpinUp = 0f;          // 预转秒数
-    public int turretAmmoBox = 0;            // 一个弹箱几发
+    public int turretAmmoBox = 0;            // 一个机炮弹匣几发 = 炮台最多装几发（D36：300；补弹 = 换弹匣，见 TurretAmmo）
     public float turretArc = 0f;             // 扇区角度
     public float turretTurnSpeed = 0f;       // 转速（度 / 秒）
 

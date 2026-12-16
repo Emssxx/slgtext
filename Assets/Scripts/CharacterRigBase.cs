@@ -228,7 +228,7 @@ public abstract partial class CharacterRigBase : MonoBehaviour
     }
 
     // ---------------- 固定换算（和导出素材时的设置一致，不要改） ----------------
-    protected const float PPU_FULL = 1755f / 0.90625f;  // 原图（2048 画布）上每 1 单位有多少像素：身体 1755 像素 = 0.906 单位（和旧 NPC 图一样高）
+    public const float PPU_FULL = 1755f / 0.90625f;     // public：静态枪（StaticGun）也按这个比例拼，大小才和手上的一样  // 原图（2048 画布）上每 1 单位有多少像素：身体 1755 像素 = 0.906 单位（和旧 NPC 图一样高）
     protected const float REF = PPU_FULL * 0.27f;       // 调参用的"参考像素"：惯性参数是在预览视频里按这个刻度调好的
     protected const float FEET_Y = -0.453125f;          // 旧 NPC 图的轴心在中间，脚底在它下面 0.453 单位（NavMeshAgent 的 baseOffset）
     protected NavMeshAgent _agent;           // 读速度
@@ -1031,26 +1031,10 @@ public abstract partial class CharacterRigBase : MonoBehaviour
 
     // 用枪的部件拼一把整枪（挂在身上用；以后的新枪不用另外画挂件图）：不缩小，和拿在手上一样大，不要持枪手。
     //   原点 = 枪的中心（WeaponDef.mountCenter；没填就用握把）。like = 照着它的排序层 / 前后顺序 / 材质（整把枪当一层）
+    //   D36：拼法已经抽到独立的「静态枪」StaticGun.Build（武器架、地面掉落以后也用它），这里直接调用，结果和以前一模一样
     protected Transform BuildGunPicture(WeaponDef d, Transform parent, SpriteRenderer like, string name)
     {
-        GameObject root = new GameObject(name);
-        root.transform.SetParent(parent, false);
-        SortingGroup sg = root.AddComponent<SortingGroup>();                  // 整把枪当一层（部件之间按枪自己的前后顺序）
-        if (like != null) { sg.sortingLayerID = like.sortingLayerID; sg.sortingOrder = like.sortingOrder; }
-        Vector2 center = d.mountCenter != Vector2.zero ? d.mountCenter : d.grip;
-        foreach (WeaponPart p in d.parts)
-        {
-            if (p == null || p.hand || string.IsNullOrEmpty(p.path)) continue;   // 持枪手 / 没有图的锚点不要
-            Sprite s = LoadFrom(d.artFolder, p.path);
-            if (s == null) continue;
-            SpriteRenderer sr = new GameObject(p.name).AddComponent<SpriteRenderer>();
-            sr.transform.SetParent(root.transform, false);
-            sr.transform.localPosition = CanvasToLocal(p.pivot - center);      // 部件相对枪中心的位置（和拿在手上一样）
-            sr.sprite = s;
-            sr.sortingOrder = p.order;
-            if (like != null) sr.sharedMaterial = like.sharedMaterial;         // 和身上其他部件一样受光
-        }
-        return root.transform;
+        return StaticGun.Build(d, parent, like, name);
     }
 
     // 换弹时枪往后收到哪（挂载位置的中心，根节点本地坐标）；角色没有挂载位置就返回 false

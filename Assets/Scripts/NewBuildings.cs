@@ -107,6 +107,9 @@ public static class NewBuildings
         t.centerOnFootprint = true;                                         // 本物体在占地中心
         t.spinUpTime = d.turretSpinUp;
         t.fireRate = d.turretRpm / 60f;
+        TurretAmmo ammo = go.AddComponent<TurretAmmo>();                     // 弹量：1 个弹匣 = 300 发，补弹 = 换弹匣（D36）
+        ammo.magazineSize = d.turretAmmoBox;
+        ammo.rounds = d.turretAmmoBox;                                      // 刚建好是满的
         d.prefab = go;
         _data[TurretId] = d;
         return d;

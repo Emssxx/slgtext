@@ -106,6 +106,7 @@ public class ItemDatabase : MonoBehaviour
                 0f, 0f, 0f, 0f,
                 "手枪用的弹匣，装满 8 发。打空了换一个。",
                 "拳銃用のマガジン。8 発入り。撃ち尽くしたら交換する。"),
+            RifleMag(),                                                         // 步枪弹匣（D36 新增；通用一种，不分枪型）
             ItemData.Make("magazine_empty", "空弹匣", "空のマガジン", ItemCategory.Gear,     // 战术换弹收回来的空弹匣（NpcInventory.EmptyMag）
                 0f, 0f, 0f, 0f,
                 "打空的手枪弹匣。战术换弹时收回来的，里面一发都没有。",
@@ -131,6 +132,19 @@ public class ItemDatabase : MonoBehaviour
                 "ABA 配发的小型 AI 终端机。清除小组不会对带着它的人开枪。",
                 "ABA支給の小型AI端末。掃討班はこれを持つ者を撃たない。"),
         };
+    }
+
+    // 步枪弹匣（方案卡「初始营地与军械」第 4 条）：MVP 只做一种通用的，所有步枪都用它；
+    // 图标用 AR15 的弹匣部件图（Resources/WeaponArt/aba-ar15/Mag），武器架上也画这张。
+    public const string RifleMagId = "rifle_mag";
+    static ItemData RifleMag()
+    {
+        ItemData d = ItemData.Make(RifleMagId, "步枪弹匣", "ライフルのマガジン", ItemCategory.Gear,
+            0f, 0f, 0f, 0f,
+            "步枪用的通用弹匣。哪把步枪都能插。打空了就扔掉。",
+            "ライフル用の汎用マガジン。どのライフルにも差せる。撃ち尽くしたら捨てる。");
+        d.icon = Resources.Load<Sprite>("WeaponArt/aba-ar15/Mag");           // 图标 = 弹匣原图
+        return d;
     }
 
     // 按 id 查物品定义（找不到返回 null）。
