@@ -647,10 +647,14 @@ public class RegionDirector : MonoBehaviour
                 GameObject go = new GameObject(sprite.name);
                 go.transform.SetParent(transform, false);
                 go.transform.position = c + new Vector3(0f, -depth * 0.5f, 0f);   // 图的轴心在桌脚：放在占地的下沿
+                // 12-16 先遣调查站：桌子、纸、电脑合成一组（SortingGroup），整组按桌脚的 Y 和 NPC 比前后，纸不会浮到人前面
+                UnityEngine.Rendering.SortingGroup group = go.AddComponent<UnityEngine.Rendering.SortingGroup>();
+                group.sortingOrder = BuildManager.YSortOrder;                     // 12-13：和 NPC / 建筑同层，按 Y 前后遮挡
                 SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = sprite;
-                sr.sortingOrder = BuildManager.YSortOrder;                        // 12-13：和 NPC / 建筑同层，按 Y 前后遮挡
+                sr.sortingOrder = 0;                                              // 组内：桌子最底层（纸 1~3、电脑 10、屏幕光 11）
                 sr.spriteSortPoint = SpriteSortPoint.Pivot;                       // 按桌脚（轴心）比前后，不按图片中心
+                DecorateTable(go.transform, vertical);                            // 12-16：桌上随机摆废纸、横桌 50% 放一台黑屏电脑
                 GameObject nav = new GameObject("TableNav");                      // 看不见的方块：这块地不能走
                 nav.layer = 2;
                 nav.transform.SetParent(go.transform, false);
@@ -667,6 +671,129 @@ public class RegionDirector : MonoBehaviour
             }
         }
         if (placed && TerrainSystem.Instance != null) TerrainSystem.Instance.RequestRebake();   // 多了挡路的东西：重新烘焙导航
+    }
+
+    // ---------------- 12-16 先遣调查站：桌上的废纸和电脑（设计部「提示单_先遣调查站素材入游戏」第二节）----------------
+    // 纸一共 6 种，其中 4 种有带血版（文件名后面加 _Blood）。同一张桌子上每种最多 1 张，所以「一叠」也最多 1 份。
+    static readonly string[] PaperKinds = { "Paper_Chart", "Paper_Diagram", "Paper_Photo", "Paper_Report", "Paper_Stack", "Paper_Torn" };
+    static readonly HashSet<string> PaperHasBlood = new HashSet<string> { "Paper_Photo", "Paper_Report", "Paper_Stack", "Paper_Torn" };
+    const float PaperMinGap = 0.12f;          // 两张纸的中心至少隔多远（单位）
+
+    // 给一张桌子摆东西。table = 桌子物体（轴心在桌脚中点），vertical = 是不是竖桌。
+    // 用的是和区域生成同一个随机数（UnityEngine.Random），所以同一个存档每次摆法一样。
+    void DecorateTable(Transform table, bool vertical)
+    {
+        bool bloodTable = table.name.EndsWith("_Blood");        // 桌子是带血版吗（物体名 = 图名）
+
+        // 桌面范围（从桌脚中点量起，单位）：纸的四个角都要在这里面
+        float xMin = vertical ? -0.30f : -0.63f;
+        float xMax = vertical ? 0.30f : 0.63f;
+        float yMin = 0.594f;
+        float yMax = vertical ? 1.292f : 0.728f;
+        float squash = vertical ? 0.85f : 0.36f;                 // 纸面压扁多少（看起来像平躺在桌面上）
+
+        // 1. 电脑：只有横桌放，50% 几率放 1 台
+        bool hasLaptop = false;
+        if (!vertical && Random.value < 0.5f)
+        {
+            Sprite off = CampArt.Load("Laptop_Off");
+            if (off != null)
+            {
+                SpriteRenderer lap = new GameObject("Laptop").AddComponent<SpriteRenderer>();
+                lap.transform.SetParent(table, false);
+                lap.transform.localPosition = new Vector3(-0.184f, 0.616f, 0f);   // 底座落在桌面左半边；不压扁、不旋转
+                lap.sprite = off;                                                // 废弃区域没电：开局一律黑屏
+                lap.sortingOrder = 10;                                           // 组内：在纸上面
+
+                // 屏幕发光层（不受光，有电时才显示）：先建好藏起来，以后接电时打开
+                Sprite glow = CampArt.Load("Laptop_Glow");
+                if (glow != null)
+                {
+                    SpriteRenderer g = new GameObject("Laptop_Glow").AddComponent<SpriteRenderer>();
+                    g.transform.SetParent(lap.transform, false);                 // 和电脑同一个位置（同画布、同轴心）
+                    g.sprite = glow;
+                    g.sortingOrder = 11;                                         // 叠在电脑上面
+                    RenderMats.MakeUnlit(g);                                     // 不受光：黑暗里屏幕也是亮的
+                    g.enabled = false;                                           // 现在没电：藏起来
+                }
+                hasLaptop = true;
+                xMin = 0.10f; xMax = 0.60f;                                      // 有电脑：纸只能放右半边
+            }
+        }
+
+        // 2. 这张桌放几张纸（设计部定的几率）
+        int count = PickPaperCount(vertical, hasLaptop);
+        if (count <= 0) return;
+
+        // 3. 把 6 种纸打乱顺序，从前往后取（这样同一张桌不会重复）
+        List<string> kinds = new List<string>(PaperKinds);
+        for (int i = kinds.Count - 1; i > 0; i--)
+        {
+            int j = Random.Range(0, i + 1);
+            string t = kinds[i]; kinds[i] = kinds[j]; kinds[j] = t;
+        }
+
+        List<Vector2> used = new List<Vector2>();                // 已经放下的纸的中心
+        int placed = 0;
+        foreach (string kind in kinds)
+        {
+            if (placed >= count) break;
+            // 桌子带血时，有带血版的纸 50% 换成带血版
+            string file = bloodTable && PaperHasBlood.Contains(kind) && Random.value < 0.5f ? kind + "_Blood" : kind;
+            Sprite s = CampArt.Load(file);
+            if (s == null) continue;                              // 没有这张图：换下一种
+            if (TryPlacePaper(table, s, placed + 1, xMin, xMax, yMin, yMax, squash, used)) placed++;
+            else count--;                                         // 随机 10 次还放不下：这张桌就少放一张
+        }
+    }
+
+    // 按几率表决定放几张纸
+    static int PickPaperCount(bool vertical, bool hasLaptop)
+    {
+        float r = Random.value;                                   // 0~1 的随机数，落在哪一段就是几张
+        if (vertical) return r < 0.10f ? 0 : r < 0.55f ? 1 : 2;                            // 竖桌：0 张 10% / 1 张 45% / 2 张 45%
+        if (hasLaptop) return r < 0.15f ? 0 : r < 0.70f ? 1 : 2;                           // 横桌有电脑：0 张 15% / 1 张 55% / 2 张 30%
+        return r < 0.10f ? 0 : r < 0.45f ? 1 : r < 0.85f ? 2 : 3;                           // 横桌没电脑：0 张 10% / 1 张 35% / 2 张 40% / 3 张 15%
+    }
+
+    // 试着在桌面上放一张纸，最多随机 10 次。放下了返回 true。
+    // 结构：「Paper_xxx」父物体负责位置和压扁，下面的子物体负责旋转和大小（先转再压扁，才像平躺在桌上）。
+    static bool TryPlacePaper(Transform table, Sprite s, int order, float xMin, float xMax, float yMin, float yMax, float squash, List<Vector2> used)
+    {
+        Vector2 half = s.bounds.extents;                          // 纸的一半宽、一半高（单位，没缩放之前）
+        for (int attempt = 0; attempt < 10; attempt++)
+        {
+            float angle = Random.Range(-25f, 25f);                // 随手扔的角度
+            float scale = Random.Range(0.95f, 1.30f);             // 随机大小
+            float cos = Mathf.Abs(Mathf.Cos(angle * Mathf.Deg2Rad));
+            float sin = Mathf.Abs(Mathf.Sin(angle * Mathf.Deg2Rad));
+            // 转过、缩放、压扁之后，这张纸实际占的半宽 / 半高
+            float ex = (half.x * cos + half.y * sin) * scale;
+            float ey = (half.x * sin + half.y * cos) * scale * squash;
+            if (ex * 2f > xMax - xMin || ey * 2f > yMax - yMin) continue;   // 这个角度 / 大小放不进桌面：重抽
+
+            // 中心随机，但四个角都要在桌面里
+            Vector2 p = new Vector2(Random.Range(xMin + ex, xMax - ex), Random.Range(yMin + ey, yMax - ey));
+            bool tooClose = false;
+            foreach (Vector2 q in used)
+                if (Vector2.Distance(p, q) < PaperMinGap) { tooClose = true; break; }
+            if (tooClose) continue;                               // 和别的纸挨太近：重抽
+            used.Add(p);
+
+            Transform holder = new GameObject("Paper_" + s.name).transform;
+            holder.SetParent(table, false);
+            holder.localPosition = p;                             // 位置（从桌脚中点量）
+            holder.localScale = new Vector3(1f, squash, 1f);      // 压扁
+
+            SpriteRenderer sr = new GameObject(s.name).AddComponent<SpriteRenderer>();
+            sr.transform.SetParent(holder, false);
+            sr.transform.localRotation = Quaternion.Euler(0f, 0f, angle);   // 旋转（在压扁之前）
+            sr.transform.localScale = new Vector3(scale, scale, 1f);        // 随机大小
+            sr.sprite = s;                                        // 纸的图轴心居中，所以中心就在 p
+            sr.sortingOrder = order;                              // 组内：桌子 0 之上，第几张就是几
+            return true;
+        }
+        return false;
     }
 
     // 在区域里随机撒 count 个资源（边长 sizeMin~sizeMax 小格）。
