@@ -165,6 +165,10 @@ public class WorldClickRouter : MonoBehaviour
             if (h == null) continue;
             if (h.GetComponentInParent<IWorldClick>() is Component c) return new Target { kind = Kind.Building, go = c.gameObject };
         }
+        // 4b. 营地集装箱（没有碰撞体，看图的范围）：点它打开营地仓库
+        foreach (CampContainer box in CampContainer.All)
+            if (box != null) Consider(box.gameObject, wp, ref best, ref bestD);
+        if (best != null) return new Target { kind = Kind.Building, go = best };
 
         // 5. 建筑：先看鼠标所在的格子，再看高出占地的那部分图（风机、终端机的上半截）
         if (g != null)

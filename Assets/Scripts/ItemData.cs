@@ -24,6 +24,8 @@ public class ItemData
     [TextArea] public string descJa;    // 日文说明
     public Sprite icon;                 // 图标（可空；以后美术阶段拖进来）
     public ItemCategory category = ItemCategory.Food;
+    [Tooltip("「不足」线：仓库里数量低于这个数，仓库面板里显示黄色闪烁 + 「!」。0 = 不判断不足（数值由方案部定）")]
+    public int lowThreshold = 0;
 
     [Header("使用效果（正数=增加，负数=减少）")]
     public float hungerDelta = 0f;      // 饥饿变化（饥饿越高越饿，所以食物填负数）

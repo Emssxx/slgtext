@@ -232,6 +232,11 @@ public class LocalizationManager : MonoBehaviour
             { "storage_empty",       ("仓库是空的。", "倉庫は空っぽだ。") },
             { "storage_pick_hint",   ("点击左侧物品查看详情。", "左の物品をクリックすると詳細が見られる。") },
             { "storage_use_on",      ("对 {0} 使用", "{0}に使う") },
+            { "storage_open_hint",   ("[I] · 点集装箱打开", "[I] · コンテナをクリックで開く") },   // 仓库标题右边的小字
+            { "storage_kinds",       ("{0} 种物品", "{0} 種類の物品") },                     // 副标题：仓库里有几种物品
+            { "storage_close_hint",  (">> Esc / I 关闭", ">> Esc / I で閉じる") },           // 面板底部提示
+            { "storage_give_btn",    ("[ 给 {0} 使用 ]", "[ {0}に使う ]") },                 // 使用按钮（有使用对象时）
+            { "storage_use_btn",     ("[ 使用 ]", "[ 使う ]") },                             // 使用按钮（没选对象时）
             { "btn_use",             ("使用", "使う") },
             { "log_use_item",        ("{0} 使用了{1}。", "{0}は{1}を使った。") },
             { "item_fail_no_target", ("没有使用对象。先选择一个 NPC 对话。", "使用対象がいない。先にNPCを選んで会話しよう。") },

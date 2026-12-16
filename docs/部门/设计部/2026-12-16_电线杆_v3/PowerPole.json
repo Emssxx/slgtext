@@ -1,0 +1,38 @@
+{
+  "sprite": "PowerPole_v3.png",
+  "heightUnits": 2.1,
+  "visibleHeightPixels": 2108,
+  "pixelsPerUnit": 1003.8095238095237,
+  "canvasPixels": [
+    725,
+    2169
+  ],
+  "pivotBottomLeftUV": [
+    0.4882758620689655,
+    0.012909174734900875
+  ],
+  "wireAnchors": [
+    {
+      "side": "left",
+      "pixelTopLeft": [
+        234,
+        184
+      ],
+      "offsetFromPivotUnits": [
+        -0.11954459203036052,
+        1.949573055028463
+      ]
+    },
+    {
+      "side": "right",
+      "pixelTopLeft": [
+        467,
+        184
+      ],
+      "offsetFromPivotUnits": [
+        0.11257115749525617,
+        1.949573055028463
+      ]
+    }
+  ]
+}

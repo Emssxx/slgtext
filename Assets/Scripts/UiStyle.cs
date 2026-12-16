@@ -23,6 +23,7 @@ public static class UiStyle
     public static readonly Color Panel = new Color(0.04f, 0.045f, 0.05f, 0.9f); // 框的底色
     public static readonly Color TextMain = new Color(0.9f, 0.91f, 0.89f, 1f);
     public static readonly Color TextSub = new Color(0.76f, 0.79f, 0.77f, 1f);
+    public static readonly Color Blue = new Color(0.624f, 0.847f, 1f, 1f);       // #9FD8FF 淡蓝：资源 / 物品数量充足（UI 规范）
 
     public const float TagFont = 13f;
     public const float TagH = 20f;     // 标签高度（字号 13 时）

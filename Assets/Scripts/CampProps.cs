@@ -104,6 +104,7 @@ public class CampProps : MonoBehaviour
         sr.sprite = sprite;
         sr.sortingOrder = BuildManager.YSortOrder;            // 12-13：和 NPC / 建筑同层，按 Y 前后遮挡（越靠下越在前）
         sr.spriteSortPoint = SpriteSortPoint.Pivot;           // 按箱底（轴心）比前后，不按图片中心
+        go.AddComponent<CampContainer>();                     // 12-16：点集装箱打开营地仓库（不加碰撞体，WorldClickRouter 按图的范围判断点没点中）
 
         if (!containerBlocksMovement) return;
         // 挡路：一个看不见的方块标成"不能走"，然后重新烘焙导航网格（和 TerrainSystem 标水面的做法一样）
@@ -119,5 +120,35 @@ public class CampProps : MonoBehaviour
         mod.overrideArea = true;
         mod.area = 1;                                         // 1 = Not Walkable
         if (TerrainSystem.Instance != null) TerrainSystem.Instance.RequestRebake();
+    }
+}
+
+// ============================================================================
+// 营地集装箱 = 营地仓库的入口（12-16，派单 D30）：鼠标左键点它 → 打开营地仓库面板（StoragePanelUI），
+// 细线从集装箱在屏幕上的位置伸出来。再点一次关掉。
+// 不加碰撞体（导航网格会收集所有碰撞体，加了可能改变能走的区域）：WorldClickRouter 用 All 列表、按图的范围判断点没点中。
+// ============================================================================
+public class CampContainer : MonoBehaviour, IWorldClick
+{
+    // 场景里所有集装箱（WorldClickRouter 挑点中了谁时用）
+    public static readonly System.Collections.Generic.List<CampContainer> All = new System.Collections.Generic.List<CampContainer>();
+
+    void OnEnable() { All.Add(this); }
+    void OnDisable() { All.Remove(this); }
+
+    public bool OnWorldClick()
+    {
+        StoragePanelUI panel = StoragePanelUI.Instance;
+        if (panel == null) panel = FindFirstObjectByType<StoragePanelUI>(FindObjectsInactive.Include);
+        if (panel == null) return false;                     // 场景里没有仓库面板：交给通用信息浮窗
+
+        // 细线的起点 = 集装箱图的中心在屏幕上的位置
+        SpriteRenderer sr = GetComponent<SpriteRenderer>();
+        Vector3 center = sr != null ? sr.bounds.center : transform.position;
+        Camera cam = Camera.main;
+        Vector2? origin = null;
+        if (cam != null) origin = (Vector2)cam.WorldToScreenPoint(center);
+        panel.ToggleFrom(origin);
+        return true;
     }
 }
