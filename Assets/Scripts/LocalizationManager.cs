@@ -237,6 +237,8 @@ public class LocalizationManager : MonoBehaviour
             { "storage_close_hint",  (">> Esc / I 关闭", ">> Esc / I で閉じる") },           // 面板底部提示
             { "storage_give_btn",    ("[ 给 {0} 使用 ]", "[ {0}に使う ]") },                 // 使用按钮（有使用对象时）
             { "storage_use_btn",     ("[ 使用 ]", "[ 使う ]") },                             // 使用按钮（没选对象时）
+            { "prop_weapon_rack",    ("武器架", "武器ラック") },                             // 武器架的名字（WeaponRack，D37）
+            { "prop_ammo_cabinet",   ("机炮弹药柜", "機関砲弾薬棚") },                         // 机炮弹药柜的名字（AmmoCabinet，D37）
             { "btn_use",             ("使用", "使う") },
             { "log_use_item",        ("{0} 使用了{1}。", "{0}は{1}を使った。") },
             { "item_fail_no_target", ("没有使用对象。先选择一个 NPC 对话。", "使用対象がいない。先にNPCを選んで会話しよう。") },
