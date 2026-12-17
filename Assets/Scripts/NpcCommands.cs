@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
 // 指令的种类。
-public enum CmdIntent { Go, Return, UseItem, Fetch, Gather, Rest, Eat, Push, Harvest, PutBack }
+public enum CmdIntent { Go, Return, UseItem, Fetch, Gather, Rest, Eat, Push, Harvest, PutBack, Reload }   // Reload = 给机炮补弹（TurretResupply）
 
 // 解析出来的一条指令（由代码从玩家的话里提取，不靠 LLM）。
 public class NpcCommand
@@ -52,6 +52,11 @@ public static class NpcCommands
     static readonly string[] WaterFetchWords = { "打水", "取水", "挑水", "汲水", "提水", "打点水", "水を汲", "汲んで", "水汲み", "水を取りに" };
     static readonly string[] DrinkWaterWords = { "净化水", "饮用水", "浄化水", "飲み水", "喝" };
     static readonly string[] HarvestVerbs = { "砍", "采", "挖", "割", "钓", "凿", "伐", "掘", "刈", "釣", "採" };
+    // 机炮补弹：这些说法直接算；或者话里同时提到「炮台」和「弹」（"去拿弹匣给炮台装上" "炮台没子弹了，去补一下"）
+    static readonly string[] ReloadWords = { "补弹", "补充弹药", "补子弹", "补给弹药", "换弹匣", "装弹匣", "上弹匣", "装填", "填弹",
+                                             "弾を補充", "弾薬を補充", "補充して", "弾倉を交換", "弾倉を替え", "装填" };
+    static readonly string[] TurretWords = { "炮台", "机炮", "机关炮", "机枪塔", "砲台", "機関砲", "タレット" };
+    static readonly string[] AmmoWords = { "弹", "弾", "子弹", "マガジン" };
 
     // 坐标（x,y）：6,7 / (6,7) / （6，7） / x6 y7 / X:6 Y:7 …（鼠标在地图上停半秒能看到格子的坐标）
     static readonly Regex GridCoord = new Regex(@"(?<![\d.])[\(（\[]?\s*[xX]?\s*[:：=]?\s*(\d{1,3})(?:\s*[,，、]\s*[yY]?|\s+[yY]|\s*[yY])\s*[:：=]?\s*(\d{1,3})(?![\d.])\s*[\)）\]]?");
@@ -141,6 +146,9 @@ public static class NpcCommands
 
         // 2. 否定句（"别担心""不要去"）当聊天
         if (Has(t, NegWords)) return null;
+
+        // 2.3 机炮补弹（要在"拿物品"之前认：话里的"弹匣"会被词库当成手枪弹匣）
+        if (Has(t, ReloadWords) || (Has(t, TurretWords) && Has(t, AmmoWords))) return new NpcCommand { intent = CmdIntent.Reload };
 
         // 2.5 采集：砍树 / 采石 / 挖矿 / 割草 / 钓鱼 / 打水（可以带坐标："去 30,12 砍树"）
         string harvest = HarvestKind(t, item, world);
@@ -324,6 +332,16 @@ public static class NpcCommands
                 failText = TerrainSystem.HarvestProblem(actor, cmd.resource, cmd.destination, jp);
                 if (failText != null) return false;
                 tasks.Add(new NpcTask { action = "harvest", target = cmd.resource, destination = cmd.destination });
+                return true;
+            }
+
+            case CmdIntent.Reload:
+            {
+                orderText = L("order_reload");
+                UnityEngine.Vector3 from = NpcView.GetMover(actor.id) != null ? NpcView.GetMover(actor.id).transform.position : UnityEngine.Vector3.zero;   // 他现在在哪
+                if (TurretResupply.PickTurret(from) == null) { failText = L("fail_reload_full"); return false; }   // 没有要补的炮台
+                if (TurretResupply.MagazinesFree() <= 0) { failText = L("fail_reload_empty"); return false; }      // 弹药柜空了：不去
+                tasks.Add(new NpcTask { action = "reload_turret", target = "" });                                // 空 = 到时候挑最缺弹的那台
                 return true;
             }
 

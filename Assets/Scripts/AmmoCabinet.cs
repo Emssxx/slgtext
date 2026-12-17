@@ -27,6 +27,14 @@ public class AmmoCabinet : MonoBehaviour
         new Vector2(-0.21f, 0.270f), new Vector2(0.21f, 0.270f),   // 05 下层左、06 下层右
     };
 
+    // 场上所有弹药柜（补弹系统 TurretResupply 从这里找弹匣）
+    public static readonly System.Collections.Generic.List<AmmoCabinet> All = new System.Collections.Generic.List<AmmoCabinet>();
+    void OnEnable() { if (!All.Contains(this)) All.Add(this); }   // 出现：登记
+    void OnDisable() { All.Remove(this); }                        // 消失：除名
+
+    // 柜子里那张机炮弹匣图（NPC 抱着走时，胸前挂的也是这张）
+    public static Sprite MagazineSprite => Resources.Load<Sprite>("BuildingArt/Turret_ABA61A/Turret_ABA61A_AmmoBox");
+
     SpriteRenderer[] _mags = new SpriteRenderer[Capacity];   // 6 个弹匣图（先都建好，有几个就显示几个）
     int _shown = -1;                                          // 现在显示了几个（-1 = 还没画过）
 

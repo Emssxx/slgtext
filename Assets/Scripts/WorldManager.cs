@@ -44,6 +44,8 @@ public class WorldManager : MonoBehaviour
         CampGateManager.Ensure();                        // 8.55 营地出入口的升降杆大门（只是外观 + 开关动画：有人走近自动抬起；不挡路）
         CampProps.Ensure();                              // 8.56 营地里的摆设（ABA 的旧集装箱，开局放在围墙里面的角上）
         StartingCamp.Ensure();                           // 8.57 开局预置营地（先遣调查站：铁丝网、终端机、发电、炮台、武器架…… 布局 C）
+        NpcXrayWindow.Ensure();                          // 8.58 NPC 透视窗（自己人被建筑挡住时，挖一个淡绿椭圆窗透出来）
+        TurretResupply.Ensure();                         // 8.59 机炮补弹（子弹低于 30% 自动派人 / chat 叫人：去弹药柜拿弹匣装上）
         RegionDirector.Ensure();                         // 8.6 区域（雾里紧贴营地生成废弃营地 / 怪物巢穴 / 其他人类营地 / ABA 临时指挥部，过几天消失）
         FogCycle.Ensure();                               // 8.65 开雾 / 合雾计时器（合雾 10 分钟 → 开雾 6 分钟，在领地外缘开区域；F12 跳阶段）
         OpeningDirector.Begin(playOpening);              // 9. 开场：黑屏对话 → AI 启动 → 投票选领导（期间世界静止）

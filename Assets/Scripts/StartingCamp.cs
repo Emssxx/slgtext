@@ -114,11 +114,12 @@ public class StartingCamp : MonoBehaviour
         GameObject p1 = PlaceBuilding(PowerBuildings.PoleId, 4.00f, 4.20f, 0);
         GameObject p2 = PlaceBuilding(PowerBuildings.PoleId, 1.93f, 2.70f, 0);
         GameObject p3 = PlaceBuilding(PowerBuildings.PoleId, 6.14f, 1.65f, 0);
-        GameObject turretL = PlaceBuilding(NewBuildings.TurretId, 1.04f, 1.49f, 1);   // 朝向 1 = 朝下（朝外）
-        GameObject turretR = PlaceBuilding(NewBuildings.TurretId, 7.00f, 1.49f, 1);
-        PlaceBuilding(PowerBuildings.LampId, 3.22f, 3.70f, 1);   // 三脚灯①：朝下
-        PlaceBuilding(PowerBuildings.LampId, 2.50f, 2.50f, 0);   // 三脚灯②：朝右（照横桌）
-        PlaceBuilding(PowerBuildings.LampId, 5.66f, 1.60f, 2);   // 三脚灯③：朝左（照地上的废纸）
+        // 用电设备多传一个「靠哪根杆供电」：万一原位被占、要往旁边挪，也只挪到这根杆的 7×7 范围里面（审查 1217 第 1 条）
+        GameObject turretL = PlaceBuilding(NewBuildings.TurretId, 1.04f, 1.49f, 1, p2);   // 朝向 1 = 朝下（朝外）；P2 供电
+        GameObject turretR = PlaceBuilding(NewBuildings.TurretId, 7.00f, 1.49f, 1, p3);   // P3 供电
+        GameObject lamp1 = PlaceBuilding(PowerBuildings.LampId, 3.22f, 3.70f, 1, p1);   // 三脚灯①：朝下；P1 供电
+        GameObject lamp2 = PlaceBuilding(PowerBuildings.LampId, 2.50f, 2.50f, 0, p2);   // 三脚灯②：朝右（照横桌）；P2 供电
+        GameObject lamp3 = PlaceBuilding(PowerBuildings.LampId, 5.66f, 1.60f, 2, p3);   // 三脚灯③：朝左（照地上的废纸）；P3 供电
         if (terminal == null) Debug.LogWarning("[StartingCamp] 终端机没放下");
 
         // 4. 电线（布局 C 的电线表）
@@ -134,6 +135,7 @@ public class StartingCamp : MonoBehaviour
         SetRounds(turretL, leftTurretRounds);
         SetRounds(turretR, rightTurretRounds);
         PowerGrid.MarkDirty();                          // 电线、电池都变了：马上重算一次谁有电
+        CheckPowered(turretL, turretR, lamp1, lamp2, lamp3);   // 最后核对一遍：开局用电设备都要有电，没电就在控制台报警告
 
         // 6. 摆设（只占还空着的格子）
         if (CampProps.Instance != null) CampProps.Instance.PlaceAtFoot(W(1.90f, 4.85f));   // 集装箱：左后角，横放
@@ -185,7 +187,8 @@ public class StartingCamp : MonoBehaviour
 
     // 放一座建造物并马上建成。(x, y) = 布局里的脚底；facing = 朝向（0 右、1 下、2 左、3 上）。
     // 那一格放不下就往旁边找最近的空位（最多 3 小格）。返回建好的物体（没放下返回 null）。
-    GameObject PlaceBuilding(string id, float x, float y, int facing)
+    // feedPole = 这台设备靠哪根电线杆供电（不填 = 不管）：填了的话，只放在这根杆的供电范围里面。
+    GameObject PlaceBuilding(string id, float x, float y, int facing, GameObject feedPole = null)
     {
         BuildableData d = Find(id);
         if (d == null) { Debug.LogWarning("[StartingCamp] 找不到建造数据：" + id); return null; }
@@ -202,6 +205,11 @@ public class StartingCamp : MonoBehaviour
         foreach (Vector2Int off in tries)
         {
             Vector2Int cell = want + off;
+            if (feedPole != null)                                                            // 要靠这根杆供电
+            {
+                Vector3 c = _g.AreaCenter(_g.FootprintOrigin(cell, size), size);             // 放在这里时的占地中心（供电就按它算）
+                if (!PowerGrid.PoleCovers(feedPole.transform.position, c)) continue;         // 出了杆的范围 = 会没电，这格不要
+            }
             ConstructionSite site = BuildManager.Instance.PlaceBlueprint(d, cell, facing);   // 放不下会返回 null
             if (site == null) continue;
             GameObject go = site.gameObject;
@@ -220,11 +228,26 @@ public class StartingCamp : MonoBehaviour
         PowerGrid.AddLinkDirect(a.GetComponent<PowerNode>(), b.GetComponent<PowerNode>());
     }
 
+    // 核对开局的用电设备：每台都要有一根通着电的电线杆罩着；没有就报警告（说明布局或挪位出了问题）
+    static void CheckPowered(params GameObject[] devices)
+    {
+        foreach (GameObject go in devices)
+        {
+            PowerNode n = go != null ? go.GetComponent<PowerNode>() : null;   // 这台设备的电力部件
+            if (n == null || !n.IsConsumer) continue;                          // 没放下 / 不是靠杆供电的设备：跳过
+            PowerGrid.FeederAt(PowerGrid.CenterOf(n), out bool live);          // 按占地中心找供电的杆，live = 有没有电
+            if (!live) Debug.LogWarning("[StartingCamp] 开局设备没电（不在通电电线杆的范围里）：" + go.name + " @ " + PowerGrid.CenterOf(n));
+        }
+    }
+
     // 设机炮开局的子弹数
     static void SetRounds(GameObject turret, int rounds)
     {
         TurretAmmo ammo = turret != null ? turret.GetComponent<TurretAmmo>() : null;
-        if (ammo != null) ammo.rounds = Mathf.Clamp(rounds, 0, ammo.magazineSize);
+        if (ammo == null) return;
+        ammo.rounds = Mathf.Clamp(rounds, 0, ammo.magazineSize);
+        // 开局就低于自动补弹线（= 右炮台的缺口）：这一次不自动派人，等玩家叫人（装上一次以后照常自动补）
+        if (ammo.rounds < ammo.magazineSize * TurretResupply.AutoLine) ammo.holdAutoResupply = true;
     }
 
     // 摆设占地：脚底那一排往上 depthCells 排、宽 widthUnits 单位；只记还空着的格子。

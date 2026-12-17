@@ -23,6 +23,9 @@ public class NpcTaskRunner : MonoBehaviour
     // 是否正在执行玩家指令的任务（闲置行为系统读它：有任务时不去干扰移动）。
     public bool IsBusy => _running;
 
+    // 现在正在做的那一步任务（例如 "reload_turret"）；没在做 = null。补弹系统用它判断「这一趟是不是被打断了」。
+    public string CurrentAction { get; private set; }
+
     void Awake()
     {
         _mover = GetComponent<NpcMover>();
@@ -44,6 +47,7 @@ public class NpcTaskRunner : MonoBehaviour
         NpcHealth.SetResting(CurrentId, false);
         _queue.Clear();          // 清空待执行队列
         _running = false;        // 重置运行标志
+        CurrentAction = null;    // 手上这一步也不做了
         StopAllCoroutines();     // 停止正在跑的任务协程（DoGo/DoAct/DoPush）
         _mover.Stop();           // 通知 NpcMover 停下，清路径、停动画
         ReleaseClaim();
@@ -91,8 +95,10 @@ public class NpcTaskRunner : MonoBehaviour
         while (_queue.Count > 0)
         {
             NpcTask task = _queue.Dequeue();
+            CurrentAction = task.action;                    // 记下正在做哪一步
             yield return StartCoroutine(DoOneTask(task));
         }
+        CurrentAction = null;
         _running = false;
         ReleaseClaim();
         FinishCallback(true);
@@ -107,7 +113,7 @@ public class NpcTaskRunner : MonoBehaviour
             Report(me, null, LanguageGuard.Pick(me.npcName + " 动不了了（" + NpcHealth.TagName(HealthTag.Dying, false) + "）。", me.npcName + "はもう動けない（" + NpcHealth.TagName(HealthTag.Dying, true) + "）。"));
             yield break;
         }
-        if (me != null && (task.action == "search_item" || task.action == "push" || task.action == "act" || task.action == "harvest") && !NpcHealth.CanWork(me))
+        if (me != null && (task.action == "search_item" || task.action == "push" || task.action == "act" || task.action == "harvest" || task.action == "reload_turret") && !NpcHealth.CanWork(me))
         {
             bool jp = LanguageGuard.IsJp;
             Report(me, null, jp ? me.npcName + "は" + NpcHealth.CannotWorkReason(me, true) + "で作業できない。" : me.npcName + " " + NpcHealth.CannotWorkReason(me, false) + "，干不了活。");
@@ -148,6 +154,9 @@ public class NpcTaskRunner : MonoBehaviour
                 break;
             case "harvest":     // 采集（target = "wood" / "stone" / "ore" / "fiber" / "fish" / "water"；destination = 坐标 "x,y"，可空）
                 yield return StartCoroutine(DoHarvest(task.target, task.destination));
+                break;
+            case "reload_turret": // 机炮补弹（target = 炮台编号；空 = 自己挑最缺弹的那台）。见 TurretResupply
+                yield return StartCoroutine(DoReloadTurret(task.target));
                 break;
             default:
                 Debug.LogWarning("未知任务动作：" + task.action);
@@ -442,6 +451,60 @@ public class NpcTaskRunner : MonoBehaviour
         self.currentAction = jp ? "採集を終えた" : "刚采集完";
         Report(self, null, jp ? self.npcName + "は" + from + "から" + itemName + "×" + amount + "を持ち帰り、倉庫に入れた。"
                               : self.npcName + " 从" + from + "采到 " + itemName + " ×" + amount + "，搬回了仓库。");
+    }
+
+    // reload_turret：走到弹药柜 → 拿 1 个机炮弹匣（抱在胸前）→ 走到机炮旁 ≤1 小格 → 装填 3 秒 → 机炮 = 300 发。
+    // 半路被打断 / 人倒下：TurretResupply 每帧在盯着，会把弹匣退回柜子；这里只处理「走不到 / 柜子空了」。
+    IEnumerator DoReloadTurret(string turretKey)
+    {
+        NpcData self = Self;
+        if (self == null) yield break;
+        string id = CurrentId;
+
+        // 1. 定下给哪台补、从哪个柜子拿（自动派人时指定了炮台；chat 叫人时挑最缺弹的那台）
+        TurretAmmo turret = TurretResupply.FindTurret(turretKey);
+        if (turret == null) turret = TurretResupply.PickTurret(transform.position);
+        AmmoCabinet cab = TurretResupply.PickCabinet(transform.position);
+        if (turret == null) { Report(self, null, self.npcName + "：" + L("fail_reload_full")); yield break; }
+        if (cab == null) { Report(self, null, self.npcName + "：" + L("fail_reload_empty")); yield break; }
+        TurretResupply.BeginTrip(id, turret, _mover);           // 占住这台炮台（别人不会再被派来补同一台）
+
+        // 2. 走到弹药柜前，拿 1 个弹匣
+        self.currentAction = L("reload_act_fetch");
+        yield return StartCoroutine(WalkTo(TurretResupply.CabinetStand(cab), 30f));
+        _mover.Stop();
+        if (!TurretResupply.NearCabinet(transform.position, cab))   // 走不到柜子跟前
+        {
+            TurretResupply.EndTrip(id, false);
+            Report(self, null, LF("reload_log_back", self.npcName));
+            yield break;
+        }
+        if (!TurretResupply.TakeMagazine(id, cab, transform))       // 柜子里已经被拿空了
+        {
+            TurretResupply.EndTrip(id, false);
+            Report(self, null, LF("reload_log_no_mag", self.npcName));
+            yield break;
+        }
+        yield return new WaitForSeconds(0.8f);                      // 拿弹匣的一下
+
+        // 3. 抱着弹匣走到炮台旁（慢 30%，不开枪）
+        self.currentAction = L("reload_act_carry");
+        if (turret != null) yield return StartCoroutine(WalkTo(TurretResupply.TurretStand(turret, transform.position), 30f));
+        _mover.Stop();
+        if (turret == null || !TurretResupply.NearTurret(transform.position, turret))   // 炮台没了 / 走不到
+        {
+            TurretResupply.EndTrip(id, false);                      // 弹匣退回柜子
+            Report(self, null, LF("reload_log_back", self.npcName));
+            yield break;
+        }
+
+        // 4. 装填 3 秒 → 换上新弹匣（旧弹匣连剩下的子弹一起作废）
+        self.currentAction = L("reload_act_load");
+        yield return new WaitForSeconds(TurretResupply.LoadSeconds);
+        if (turret == null) { TurretResupply.EndTrip(id, false); yield break; }   // 装到一半炮台被打坏了
+        turret.LoadMagazine();
+        TurretResupply.EndTrip(id, true);                           // 弹匣已经装进去：不退回，胸前的图拿掉
+        Report(self, null, LF("reload_log_done", self.npcName));
     }
 
     // 指定物品的搜寻成功率（按种类，可调）。

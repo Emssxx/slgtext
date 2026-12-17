@@ -22,6 +22,14 @@ public class TurretAmmo : MonoBehaviour
     [Tooltip("刚建好时是不是满的（开局缺弹的炮台以后由开局布置那一步关掉）")]
     public bool startFull = true;
 
+    [Tooltip("开 = 子弹再少也不自动派人来补（开局右炮台的缺口用；装上一次弹匣后自动关掉，之后照常自动补）")]
+    public bool holdAutoResupply;
+
+    // 场上所有机炮（补弹系统 TurretResupply 从这里找要补的炮台）
+    public static readonly System.Collections.Generic.List<TurretAmmo> All = new System.Collections.Generic.List<TurretAmmo>();
+    void OnEnable() { if (!All.Contains(this)) All.Add(this); }   // 出现：登记
+    void OnDisable() { All.Remove(this); }                        // 消失 / 被拆：除名
+
     [Header("测试（运行中勾一下就执行，执行完自动取消勾）")]
     public bool testLoadMagazine;   // 换一个弹匣（装完 = 300）
     public bool testSpend100;       // 假装打掉 100 发（看黄灯 / 缺弹图标用）
@@ -45,6 +53,7 @@ public class TurretAmmo : MonoBehaviour
     public void LoadMagazine()
     {
         rounds = magazineSize;
+        holdAutoResupply = false;                       // 开局缺口补上了：以后照常自动补
         SyncAnim();
     }
 

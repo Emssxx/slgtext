@@ -154,6 +154,9 @@ public class NpcCombat : MonoBehaviour
                && _playerOrderAt.TryGetValue(npcId, out float t) && Time.time - t < 60f;
     }
 
+    // 给别的脚本问：他现在是不是在执行玩家刚交代的事（补弹系统自动派人时，不打断这种人）
+    public static bool PlayerOrderActiveFor(string npcId, NpcTaskRunner r) => PlayerOrderActive(npcId, r);
+
     // 看他物品栏里带着什么（手枪要有子弹或弹匣才算）
     // 战斗测试用：指定某个 NPC 拿哪把武器（WeaponDef id；不走物品栏，弹匣照样用身上的"magazine"）。null = 取消
     static readonly Dictionary<string, string> _testGuns = new Dictionary<string, string>();
@@ -269,6 +272,12 @@ public class NpcCombat : MonoBehaviour
         NpcData n = Data;
         if (n == null) return;
         if (n.IsDead || n.isBroken || !NpcHealth.CanMove(n))
+        {
+            if (Current != Mode.None) Stop(n, false);
+            return;
+        }
+        // 双手抱着机炮弹匣（TurretResupply）：不能开枪，不参加战斗，一心把弹匣送到炮台
+        if (TurretResupply.IsCarrying(id))
         {
             if (Current != Mode.None) Stop(n, false);
             return;
