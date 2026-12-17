@@ -79,6 +79,7 @@ public partial class NpcRigB : CharacterRigBase   // 扔手雷在 NpcRigB.Throw.
     public float testAccel = 6f;                              // 测试时速度变化多快（单位/秒²；越大起步 / 急停越猛）
     public bool testKeyboard = true;                          // 键盘：按住 D / A 走，加 Shift 跑
     public TestHeld testHeld = TestHeld.None;                 // 强制拿什么（手枪 / 步枪 / 战术匕首）
+    public Vector2 carryPoint = new Vector2(1110f, 1320f);    // 搬运点：双手抱东西时物品的握持点对准这里（PSD 原图坐标，胸前两手中间）
     public string currentState = "";                          // （只读）现在是站 / 走 / 跑，速度多少
 
     // 手枪 / 步枪的开火手感、枪火、子弹、枪上的手电筒都是枪的属性：在 WeaponDef（RigWeapons.cs，
@@ -610,7 +611,7 @@ public partial class NpcRigB : CharacterRigBase   // 扔手雷在 NpcRigB.Throw.
     protected override SpriteRenderer MakeLampGlow(Transform at) => GlowDot(at);
 
     // ---------------- 测试窗口 ----------------
-    public override List<TestOption> TestHoldExtras() => new List<TestOption> { new TestOption("", "空手"), new TestOption("dagger", "战术匕首") };
+    public override List<TestOption> TestHoldExtras() => new List<TestOption> { new TestOption("", "空手"), new TestOption("dagger", "战术匕首"), new TestOption(CarryTestKey, "抱机炮弹匣") };
     public override bool CanTestEquip(WeaponDef d) => d != null && d.IsGun;   // 手枪位能换任何手枪，步枪位能换任何步枪
     public override string TestGearInfo() => (_chest == null ? "" : "胸挂手枪弹匣：" + rigMags + "\n胸挂步枪弹匣：" + rigRifleMags + "\n") + "腰上手雷：" + GrenadesLeft;
     public override void TestRefillGear() { if (_chest != null) _chest.RefillAll(); RefillGrenades(); }   // 弹匣 + 手雷都补满
@@ -619,7 +620,8 @@ public partial class NpcRigB : CharacterRigBase   // 扔手雷在 NpcRigB.Throw.
 
     public override void TestEquip(string key)
     {
-        WeaponDef d = string.IsNullOrEmpty(key) || key == "dagger" ? null : WeaponDef.Get(key);
+        if (TestCarry(key)) return;                                         // 抱机炮弹匣：手上的枪先收回胸挂，再抱上（选别的 = 先放下）
+        WeaponDef d =string.IsNullOrEmpty(key) || key == "dagger" ? null : WeaponDef.Get(key);
         TestHeld want = key == "dagger" ? TestHeld.Dagger : d == null ? TestHeld.None : d.hold == HoldType.Rifle ? TestHeld.Rifle : TestHeld.Pistol;
         if (want == TestHeld.Rifle)
         {
@@ -1245,6 +1247,16 @@ public partial class NpcRigB : CharacterRigBase   // 扔手雷在 NpcRigB.Throw.
     }
 
     protected override void ShowMountedGun(GunRig g, bool show) { if (_mountRifle != null) _mountRifle.enabled = show; }   // 用部件拼的那把在 AfterFrame 里跟着它
+
+    // ---- 搬运（动画在 CharacterRigBase.Carry.cs）----
+    protected override Vector2 CarryChestLocal => CanvasToLocal(carryPoint - P_BODY);   // 搬运点：PSD 坐标 → 身体节点坐标
+    protected override int CarryItemOrder => 32;                        // 前手（31）前面；两只手 33
+    protected override void PutAwayHeld()                               // 收起手上的东西（空手）；测试选项也清掉，免得下一帧又拿出来
+    {
+        SetHeld(null);
+        testHeld = TestHeld.None;
+        _lastTest = TestHeld.None;
+    }
 
     protected override void DrawBodyHands(bool main, bool support)
     {

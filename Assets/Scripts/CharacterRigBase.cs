@@ -820,6 +820,7 @@ public abstract partial class CharacterRigBase : MonoBehaviour
         for (int i = 0; i < SUB; i++) { StepReact(dt / SUB); Step(dt / SUB, speed); }   // 受击 / 倒地先算，挂件才能被它甩
         AfterLocomotion(dt, speed);                               // 角色自己：表情、换手……
         if (!_dead) UpdateTest(dt);                               // 测试开关
+        UpdateCarry(dt);                                          // 搬东西：先收枪，再抱上 / 放下（CharacterRigBase.Carry.cs）
         AnimateHeld(dt);                                          // 手上的动作（挥动 / 后坐 / 换弹）
         if (_boltT >= 0f && (_dead || _gun == null || _reloadT >= 0f || _drawT >= 0f)) StopBolt();   // 拉栓途中换枪 / 换弹 / 取出 / 倒下：停掉
         ApplyPose();                                              // 通用骨架：身体 / 脚 / 手
@@ -898,6 +899,7 @@ public abstract partial class CharacterRigBase : MonoBehaviour
         float idle = _dead ? 0f : 1f - move;                          // 死了：手不再轻轻浮动
         PlaceHand(_handR, _handRBase, sv, idle * 0.0038f * Mathf.Sin(2f * Mathf.PI * 0.45f * _time + 1.3f));
         PlaceHand(_handL, _handLBase, -sv, idle * 0.0038f * Mathf.Sin(2f * Mathf.PI * 0.45f * _time));
+        PoseCarry();                                              // 抱着东西：两只手移到物品两边，物品跟着步伐晃（CharacterRigBase.Carry.cs）
     }
 
     // ---------------- 角色自己填的钩子 ----------------

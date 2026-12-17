@@ -29,6 +29,7 @@ public abstract partial class CharacterRigBase
 
     protected const float MOUNT_ART_SCALE = 0.81f;            // 角色自己画的挂着的步枪图比能开火的步枪小多少（用部件拼的不缩小 = 1）
     protected float _drawT = -1f;                             // 取出动画进行了多久（-1 = 没在播）
+    protected bool _drawRev;                                  // true = 倒着播（收枪：把枪放回背带 / 胸挂，搬东西前用）
     Transform _drStock;                                       // 这次取出的枪托（无托 = null）
     Vector3 _drStockBase;                                     // 枪托原位
 
@@ -66,9 +67,37 @@ public abstract partial class CharacterRigBase
         return true;
     }
 
+    // 开始收枪（要搬东西时调）：把取出动画从最后一帧倒着播回去，播完枪回到挂载点。不能倒着播（没挂载点 / 不是步枪）返回 false
+    protected bool StartGunStow()
+    {
+        GunRig g = _gun;
+        if (!rifleDrawAnim || g == null || g.def.hold != HoldType.Rifle) return false;
+        if (!DrawMountPose(g, out _, out _, out _)) return false;           // 身上没有挂这把枪的地方
+        if (_reloadT >= 0f) StopGunReload();                                // 正在换弹：先停掉
+        SpriteRenderer stock = string.IsNullOrEmpty(g.def.stockPart) ? null : g.Part(g.def.stockPart);
+        _drStock = stock != null ? stock.transform : null;
+        if (_drStock != null) _drStockBase = _drStock.localPosition;        // 枪托现在是拉开的（平时的位置）
+        GunDrawTimes(out _, out _, out _, out _, out _, out _, out float tEnd);
+        _drawRev = true;
+        _drawT = tEnd;                                                      // 从最后一帧开始往回播
+        return true;
+    }
+
+    // 收枪播完：枪回到挂载点，手上变空
+    void FinishGunStow()
+    {
+        _drawT = -1f;
+        _drawRev = false;
+        RestoreDrawPose();
+        if (_gun != null) { _gun.Show(false); ShowMountedGun(_gun, true); }   // 手上的藏起来，挂着的显示
+        DrawBodyHands(true, true);                                          // 平时的两只手回来
+        PutAwayHeld();                                                      // 角色：手上记成空的
+    }
+
     // 打断取出（换手 / 收枪时调）：枪托、单独动的手、大小都复原
     protected void StopGunDraw()
     {
+        _drawRev = false;
         if (_drawT < 0f) return;
         _drawT = -1f;
         RestoreDrawPose();
@@ -110,10 +139,11 @@ public abstract partial class CharacterRigBase
     {
         GunRig g = _gun;
         if (g == null) { StopGunDraw(); return; }
-        _drawT += dt;
+        _drawT += _drawRev ? -dt : dt;                                     // 倒着播（收枪）= 时间往回走
         float t = _drawT;
         GunDrawTimes(out float tGrab, out float tCenter, out float tStock, out float tPulled, out float tLeftHome, out float tRightHome, out float tEnd);
-        if (t >= tEnd || !DrawMountPose(g, out Vector2 mc, out float swapAng, out float mScale)) { FinishGunDraw(); return; }
+        bool done = _drawRev ? t <= 0f : t >= tEnd;                        // 收枪播到开头 / 取出播到最后
+        if (done || !DrawMountPose(g, out Vector2 mc, out float swapAng, out float mScale)) { if (_drawRev) FinishGunStow(); else FinishGunDraw(); return; }
 
         // ---- 1. 挂在身上那把现在在哪（随身体晃）：换成手上的枪时从这个位置、角度、大小开始 ----
         WeaponDef wd = g.def;

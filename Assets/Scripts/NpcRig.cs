@@ -111,6 +111,9 @@ public class NpcRig : CharacterRigBase
     public float suitGlowIntensity = 0.35f;                   // 身上微光亮度（0 = 关）
     public float suitGlowRadius = 1.1f;                       // 身上微光范围（单位）
 
+    [Header("搬运点（双手抱东西时物品的握持点对准这里；PSD 原图坐标）")]
+    public Vector2 carryPoint = new Vector2(1200f, 1300f);    // 胸前、两手中间（x = 身体中线，y 越大越低）
+
     [Header("测试（运行时选中 NPC 用；不受腰上挂件限制）")]
     public TestHeld testHeld = TestHeld.None;                 // 强制拿什么（不测试 = 按游戏里的情况）
     public TestExpr testExpression = TestExpr.None;           // 强制表情（换表情时照样开合面罩）
@@ -293,10 +296,12 @@ public class NpcRig : CharacterRigBase
     {
         new TestOption(null, "按游戏情况"), new TestOption("", "空手"), new TestOption("axe", "斧头"),
         new TestOption("hammer", "锤子"), new TestOption("medkit", "医疗包"), new TestOption("bottle", "水杯"),
+        new TestOption(CarryTestKey, "抱机炮弹匣"),
     };
 
     public override void TestEquip(string key)
     {
+        if (TestCarry(key)) return;                                          // 抱机炮弹匣：手上的枪先收回背带，再抱上（选别的 = 先放下）
         WeaponDef kd = WeaponDef.Exists(key) ? WeaponDef.Get(key) : null;
         if (kd != null && kd.IsGun)                                          // 枪：自己的物品 id（手枪 / 步枪）或直接用武器 id
         {
@@ -882,6 +887,7 @@ public class NpcRig : CharacterRigBase
     string PickHeld()
     {
         _heldLoop = false;                                        // 先当作不是在干活
+        if (CarryWanted) return GunStowing ? _held : null;        // 要抱东西：空手（正在把枪收回背带时先拿着，等收完）
         if (_testKey != null)                                     // 测试窗口选的（"" = 空手）
         {
             _heldLoop = testLoop && (_testKey == "axe" || _testKey == "hammer");
@@ -1523,6 +1529,11 @@ public class NpcRig : CharacterRigBase
         if (_slungPic != null && _slungPic.parent == mp.art.transform) _slungPic.gameObject.SetActive(show);   // 用部件拼的
         else mp.art.enabled = show;                                         // 角色画的那张
     }
+
+    // ---- 搬运（动画在 CharacterRigBase.Carry.cs）----
+    protected override Vector2 CarryChestLocal => CanvasToLocal(carryPoint - P_BODY);   // 搬运点：PSD 坐标 → 身体节点坐标
+    protected override int CarryItemOrder => 25;                        // 拿东西的手（24）前面；两只手 26
+    protected override void PutAwayHeld() { ApplyHeld(null); }          // 收起手上的东西（空手）
 
     protected override void DrawBodyHands(bool main, bool support)
     {

@@ -10,7 +10,7 @@ using UnityEngine;
 //         ② 玩家在 chat 里叫某个人去补（NpcCommands 认出「补弹」→ 任务 reload_turret）。
 //         （领导者下令补弹：12-17 用户定以后再加，这次不接进领导者的选项清单）
 // 【不派人】弹药柜里没有弹匣；开局右炮台的缺口（TurretAmmo.holdAutoResupply，玩家叫人装上一次后解除）。
-// 【拿着弹匣时】胸前挂一张机炮弹匣图（不动角色骨架代码，手不会真的握住）；不能开枪（NpcCombat 让他不参加战斗）；移速 −30%。
+// 【拿着弹匣时】角色双手抱在胸前（CharacterRigBase.Carry：双手搬运点 + 收枪 + 跟着步伐晃，5.55 步）；不能开枪（NpcCombat 让他不参加战斗）；移速 −30%。
 // 【半路出事】拿着弹匣的人倒下、被新指令打断、走不到炮台 → 弹匣退回弹药柜（12-17 临时规则：
 //         「掉在原地、可以捡」下一次再做，到时候改这里的 EndTrip）。
 // 【分工】本脚本管「派谁、拿放弹匣、胸前的图、出事收拾」；走路和等待在 NpcTaskRunner.DoReloadTurret 里。
@@ -32,7 +32,7 @@ public class TurretResupply : MonoBehaviour
         public string npcId;
         public TurretAmmo turret;              // 给哪台炮台补
         public AmmoCabinet cabinet;            // 从哪个柜子拿的（拿到以后才有）
-        public GameObject visual;              // 胸前那张弹匣图
+        public CharacterRigBase rig;           // 这个人的角色外观（抱着弹匣的样子由它画）
         public NpcMover mover;                 // 这个人的移动组件（调速度用）
         public bool hasMag => cabinet != null; // 弹匣在不在他手上
     }
@@ -192,13 +192,14 @@ public class TurretResupply : MonoBehaviour
         _trips[npcId] = new Trip { npcId = npcId, turret = turret, mover = mover };
     }
 
-    // 在柜子前拿 1 个弹匣：柜子少 1 个，胸前挂上弹匣图，开始减速。柜子空了返回 false。
+    // 在柜子前拿 1 个弹匣：柜子少 1 个，角色双手抱起弹匣，开始减速。柜子空了返回 false。
     public static bool TakeMagazine(string npcId, AmmoCabinet cab, Transform npcRoot)
     {
         if (!_trips.TryGetValue(npcId, out Trip t) || cab == null || cab.magazines <= 0) return false;
         cab.SetCount(cab.magazines - 1);       // 柜子里少 1 个（画面上最后一格空出来）
         t.cabinet = cab;                       // 记下从哪拿的（出事时退回这里）
-        t.visual = MakeChestMagazine(npcRoot);
+        t.rig = npcRoot != null ? npcRoot.GetComponentInChildren<CharacterRigBase>() : null;   // 角色外观（npc1 / npc2 都行）
+        if (t.rig != null) t.rig.Carry("turret_mag");                                // 双手抱起机炮弹匣（手上有枪会先收回挂载点）
         if (t.mover != null) t.mover.SetSpeedMultiplier(CarrySpeed);
         return true;
     }
@@ -215,48 +216,9 @@ public class TurretResupply : MonoBehaviour
             t.cabinet.SetCount(t.cabinet.magazines + 1);   // 12-17 临时规则：没送到就退回柜子（以后改成掉在原地、可以捡）
             returned = true;
         }
-        if (t.visual != null) Destroy(t.visual);           // 胸前的弹匣图拿掉
+        if (t.rig != null) t.rig.Carry(null);              // 角色放下弹匣（手回到身体两边）
         if (t.mover != null) t.mover.SetSpeedMultiplier(1f);   // 速度恢复
         return returned;
-    }
-
-    // ===================================================================
-    // 胸前的弹匣图（不改角色骨架代码：只是往身体节点下面挂一张图）
-    // ===================================================================
-    static GameObject MakeChestMagazine(Transform npcRoot)
-    {
-        Sprite mag = AmmoCabinet.MagazineSprite;
-        if (mag == null || npcRoot == null) return null;
-
-        // 找角色的身体节点（NpcRig 拼的层级：Rig → Body），挂在它下面就会跟着走路颠动、朝左时一起翻过去
-        Transform body = null;
-        foreach (Transform c in npcRoot.GetComponentsInChildren<Transform>(true))
-            if (c.name == "Body" && c.parent != null && c.parent.name == "Rig") { body = c; break; }
-        SpriteRenderer torso = body != null ? body.Find("Torso")?.GetComponent<SpriteRenderer>() : null;
-
-        GameObject go = new GameObject("CarriedMagazine");
-        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = mag;                                   // 原图原尺寸，不缩小
-        if (body != null && torso != null)
-        {
-            go.transform.SetParent(body, false);
-            // 躯干图的范围（身体节点里的坐标）→ 弹匣中心放在胸口：横向躯干中间偏前一点、竖向躯干 60% 高
-            Bounds b = torso.sprite.bounds;
-            Vector3 tl = torso.transform.localPosition;
-            Vector3 chest = tl + new Vector3(b.center.x + b.extents.x * 0.25f, b.min.y + b.size.y * 0.6f, 0f);
-            go.transform.localPosition = chest - mag.bounds.center;   // 图的中心对准胸口
-            sr.sortingLayerID = torso.sortingLayerID;      // 和身体同一层
-            sr.sharedMaterial = torso.sharedMaterial;      // 和身体一样受光
-            sr.sortingOrder = 25;                          // 画在身体、前手、面罩最前面（像抱在胸前）
-        }
-        else
-        {
-            // 找不到身体（别的角色骨架）：挂在人身上，大约胸口的高度
-            go.transform.SetParent(npcRoot, false);
-            go.transform.localPosition = new Vector3(0f, 0.5f, 0f) - mag.bounds.center;
-            sr.sortingOrder = 25;
-        }
-        return go;
     }
 
     // ===================================================================
