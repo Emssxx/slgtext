@@ -1,0 +1,3 @@
+[mcp_servers.unity-mcp]
+command = 'C:\Users\61608\.unity/relay\relay_win.exe'
+args = ["--mcp"]
