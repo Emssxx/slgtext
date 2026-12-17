@@ -32,11 +32,22 @@ public static class PowerGrid
     public static float DegreesPerLevel = 5f;      // 加温器 / 降温器每档改变多少度
     public static float Radius = 5f;               // 加温器 / 降温器的作用半径（世界单位 = 细分前的大格；显示给玩家时换算成小格，见 RadiusCells）
     public static int MaxLevel = 3;                // 最高档位
-    public static float MaxLinkLength = 15f;       // 一根电线最长多长（世界单位；显示时换算成小格）
+    // —— 电线 / 电线杆（12-16 供电规则改动）——
+    //   电线只连三种东西：发电机（含终端机自带的小风机）、蓄电池（含终端机自带的小电池）、电线杆。
+    //   用电设备（机炮、加温器、降温器、净化器……）不拉线：占地中心落在某根通电电线杆的供电范围里就有电。
+    public static int MaxLinkCells = 8;            // 一根电线最长几小格（12-16：8 小格）
+    public static float MaxLinkLength => MaxLinkCells * CellSize;   // 换算成世界单位
+    public static int PoleRangeCells = 7;          // 电线杆供电范围：以杆为中心的正方形边长（小格，奇数；可调 5～9）
+    public static int PoleMaxLinks = 4;            // 每根电线杆最多接几根线
+    public static float PoleMaxHp = 100f;          // 电线杆耐久（可调 60～150）
+    // —— 有电就开的设备的耗电（每回合；demo 先不考虑消费，全是 0。以后填正数就会参与供电结算）——
+    public static float TurretPower = 0f;          // 机炮（方案卡初稿：待机 0.5 / 开火 2）
+    public static float LampPower = 0f;            // 三脚灯（初稿：亮着 0.5）
+    public static float LaptopPower = 0f;          // 便携电脑（初稿：0.2）
+    public static int PoleRangeHalf =>Mathf.Max(0, (PoleRangeCells - 1) / 2);   // 往外几小格（7×7 → 3）
 
-    // 换算成小格数（给玩家看的"半径 X 格""最长 X 格"）
+    // 换算成小格数（给玩家看的"半径 X 格"）
     public static int RadiusCells => Mathf.RoundToInt(Radius / CellSize);
-    public static int MaxLinkCells => Mathf.RoundToInt(MaxLinkLength / CellSize);
     static float CellSize => GridManager.Instance != null && GridManager.Instance.cellSize > 0f ? GridManager.Instance.cellSize : 1f;
 
     class Link
@@ -72,6 +83,7 @@ public static class PowerGrid
     public static void Tick(float windPower)
     {
         EnsureTerminalNode();
+        _dirty = true;   // 电池电量变了，「哪根杆通着电」可能也变了 → 每回合重新分一次设备归哪张电网
         Rebuild();
         int rawLeft = WaterWorks.RawTotal; // 净化器按收集器里还剩多少雨水来安排工作量（所有电网共用水管）
 
@@ -91,12 +103,14 @@ public static class PowerGrid
 
             // 3. 按优先级供电
             List<PowerNode> devices = new List<PowerNode>();
+            bool live = HasPower(n);   // 这张电网有没有电（有建好的发电机，或电池里还有电）
             foreach (PowerNode d in n.nodes)
             {
-                if (!d.IsDevice) continue;
+                if (!d.IsConsumer) continue;   // 只看用电设备（发电机 / 电池 / 电线杆跳过）
                 d.powered = false;
                 d.workAmount = 0;
-                if (d.IsBuilt && d.level > 0) devices.Add(d);
+                if (d.IsAlwaysOn && DemandOf(d) <= 0f) { d.powered = d.IsBuilt && live; continue; }   // 机炮 / 灯 / 电脑：不耗电时，电网有电就算有电
+                if (d.IsBuilt && (d.IsAlwaysOn || d.level > 0)) devices.Add(d);   // 要耗电的：排队按优先级分电
             }
             devices.Sort((a, b) => a.Priority != b.Priority ? a.Priority.CompareTo(b.Priority) : a.level.CompareTo(b.level));
             foreach (PowerNode d in devices)
@@ -127,12 +141,88 @@ public static class PowerGrid
             else Draw(n, -net);
             n.Stored = StoredIn(n);
         }
+        _dirty = true;   // 电池可能刚好放空了：下一帧重新算一次电线杆 / 机炮有没有电
         RefreshLines();
+    }
+
+    // 这张电网有没有电：有建好的发电机（终端机自带的小风机也算），或者电池里还有电。
+    static bool HasPower(Network n)
+    {
+        if (n == null) return false;
+        foreach (PowerNode g in n.nodes)
+        {
+            if (g == null) continue;
+            if (g.IsGenerator && g.IsBuilt) return true;           // 有发电机
+            if (g.IsStorage && g.charge > 0.01f) return true;      // 电池里有电
+        }
+        return false;
+    }
+
+    // ============ 电线杆的供电范围（12-16）============
+
+    // 用电设备的「占地中心」（世界坐标）：多格建筑按占地算，没有占地信息就用物体位置。
+    public static Vector3 CenterOf(PowerNode n)
+    {
+        if (n.hasPowerCenter) return n.powerCenter;   // 电脑：按桌子的占地中心
+        BuildingFootprint fp = n.GetComponent<BuildingFootprint>();
+        if (fp != null && GridManager.Instance != null) return GridManager.Instance.AreaCenter(fp.origin, fp.size);
+        return n.transform.position;
+    }
+
+    // 某个点在不在这根杆的供电范围里（以杆所在小格为中心、边长 PoleRangeCells 小格的正方形）。
+    public static bool PoleCovers(Vector3 polePos, Vector3 pos)
+    {
+        float half = (PoleRangeHalf + 0.5f) * CellSize + 0.001f;   // 中心到正方形边的距离（多给一点点，压线也算）
+        return Mathf.Abs(pos.x - polePos.x) <= half && Mathf.Abs(pos.y - polePos.y) <= half;
+    }
+
+    // 某个位置从哪根杆取电：罩着它的杆里，离它最近、并且通着电的那根；
+    // 罩着它的杆都没电 → 返回最近的那根（这时 hasPower = false）；没有杆罩着 → null。
+    public static PowerNode FeederAt(Vector3 pos, out bool hasPower)
+    {
+        Rebuild();                              // 先把电网分好
+        return FindFeeder(pos, out hasPower);
+    }
+
+    // 真正找杆的地方（Rebuild 里面也用，所以这里不再调 Rebuild，免得绕圈）。
+    static PowerNode FindFeeder(Vector3 pos, out bool hasPower)
+    {
+        PowerNode bestLive = null, bestAny = null;
+        float dLive = float.MaxValue, dAny = float.MaxValue;
+        foreach (PowerNode p in PowerNode.All)
+        {
+            if (p == null || p.kind != PowerNodeKind.Pole || !p.IsBuilt) continue;   // 只有建好的电线杆供电
+            if (!PoleCovers(p.transform.position, pos)) continue;
+            float d = (p.transform.position - pos).sqrMagnitude;
+            if (d < dAny) { dAny = d; bestAny = p; }
+            if (HasPower(p.network) && d < dLive) { dLive = d; bestLive = p; }
+        }
+        hasPower = bestLive != null;
+        return bestLive != null ? bestLive : bestAny;
+    }
+
+    // 每帧最多重算一次（PowerNode.Update 调）：有改动（放杆、拆杆、接线、建成……）时立刻更新有电 / 没电。
+    static int _lastRefreshFrame = -1;
+    public static void Refresh()
+    {
+        if (Time.frameCount == _lastRefreshFrame) return;
+        _lastRefreshFrame = Time.frameCount;
+        if (Rebuild()) RefreshLines();
+    }
+
+    // 点用电设备想接线时的提示（中日文走 LocalizationManager）。
+    public static string NotWiredMessage(PowerNode n)
+    {
+        string name = n != null ? n.DisplayName : "";
+        return LocalizationManager.Instance != null ? LocalizationManager.Instance.GetFormat("power_wire_consumer", name)
+                                                    : name + " 不用接线，放在电线杆旁边就有电。";
     }
 
     // 加温器 / 降温器在某个档位每回合耗多少电。
     public static float DemandOf(PowerNode d)
     {
+        if (d != null && d.IsAlwaysOn)   // 有电就开的设备：按上面的参数（demo 都是 0）
+            return d.kind == PowerNodeKind.Turret ? TurretPower : d.kind == PowerNodeKind.Lamp ? LampPower : LaptopPower;
         if (d == null || !d.IsDevice || d.level <= 0) return 0f;
         if (d.kind == PowerNodeKind.Purifier) return d.level * PurifierPowerPerLevel;
         return ClimateLevelPower[Mathf.Clamp(d.level, 0, ClimateLevelPower.Length - 1)];
@@ -290,6 +380,9 @@ public static class PowerGrid
     public static string ToggleLink(PowerNode a, PowerNode b)
     {
         if (a == null || b == null || a == b) return "";
+        // 12-16：用电设备不接线（只有发电机、蓄电池、电线杆能接）
+        if (!a.IsWired) return NotWiredMessage(a);
+        if (!b.IsWired) return NotWiredMessage(b);
         for (int i = 0; i < _links.Count; i++)
         {
             Link l = _links[i];
@@ -301,13 +394,42 @@ public static class PowerGrid
                 return LanguageGuard.Pick("拆掉了电线：", "電線を外した：") + a.DisplayName + " — " + b.DisplayName;
             }
         }
-        if (Vector3.Distance(a.transform.position, b.transform.position) > MaxLinkLength)
+        if (Vector3.Distance(a.transform.position, b.transform.position) > MaxLinkLength + 0.001f)
             return LanguageGuard.Pick("太远了，电线最长 " + MaxLinkCells + " 格。", "遠すぎる。電線は最長 " + MaxLinkCells + " マスまで。");
+        // 电线杆最多接 PoleMaxLinks 根线，满了就接不上
+        PowerNode full = IsPoleFull(a) ? a : IsPoleFull(b) ? b : null;
+        if (full != null)
+            return LocalizationManager.Instance != null ? LocalizationManager.Instance.GetFormat("power_wire_full", full.DisplayName, PoleMaxLinks)
+                                                        : full.DisplayName + " 已经接满 " + PoleMaxLinks + " 根线了。";
         Link nl = new Link { a = a, b = b, line = CreateLine(IsHeavy(a) || IsHeavy(b)) };
         _links.Add(nl);
         _dirty = true;
         RefreshLines();
         return LanguageGuard.Pick("接上了电线：", "電線をつないだ：") + a.DisplayName + " — " + b.DisplayName;
+    }
+
+    // 开局预置营地（StartingCamp）用：直接接上一根线，不检查长度和杆的接线上限（布局是设计部按规则排好的，
+    // 对齐网格后可能差一两小格，不能因为这个让开局的电断掉）。已经有这根线就不重复接。只接能接线的东西。
+    public static bool AddLinkDirect(PowerNode a, PowerNode b)
+    {
+        if (a == null || b == null || a == b || !a.IsWired || !b.IsWired) return false;
+        foreach (Link l in _links)
+            if ((l.a == a && l.b == b) || (l.a == b && l.b == a)) return true;   // 已经接着了
+        if (Vector3.Distance(a.transform.position, b.transform.position) > MaxLinkLength + 0.001f)
+            Debug.LogWarning("[PowerGrid] 开局预置的电线超过 " + MaxLinkCells + " 小格：" + a.DisplayName + " — " + b.DisplayName + "（照样接上）");
+        _links.Add(new Link { a = a, b = b, line = CreateLine(IsHeavy(a) || IsHeavy(b)) });
+        _dirty = true;
+        RefreshLines();
+        return true;
+    }
+
+    // 这根电线杆的线是不是已经接满了（不是电线杆 → false）。
+    static bool IsPoleFull(PowerNode n)
+    {
+        if (n == null || n.kind != PowerNodeKind.Pole) return false;
+        int count = 0;
+        foreach (Link l in _links) if (l.a == n || l.b == n) count++;   // 数一数接在它上面的线
+        return count >= PoleMaxLinks;
     }
 
     // AI 终端机自带一台小型风力发电机和一块小电池：给场景里的终端机补一个电力节点。
@@ -322,8 +444,10 @@ public static class PowerGrid
 
     public static void MarkDirty() { _dirty = true; }
 
-    // 连通的节点合成一张电网（并查集）。
-    static void Rebuild()
+    // 连通的节点合成一张电网（并查集）。返回 true = 这次真的重算了。
+    //   12-16：只有能接线的（发电机 / 蓄电池 / 电线杆 / 终端机）靠电线连成电网；
+    //   用电设备不连线，挂到「罩着它、离它最近、通着电」的那根杆的电网里——只是挂进去，不会把两张网连起来。
+    static bool Rebuild()
     {
         // 清掉两端已被销毁的电线
         for (int i = _links.Count - 1; i >= 0; i--)
@@ -336,11 +460,16 @@ public static class PowerGrid
                 _dirty = true;
             }
         }
-        if (!_dirty) return;
+        if (!_dirty) return false;
         _dirty = false;
 
-        List<PowerNode> nodes = new List<PowerNode>();
-        foreach (PowerNode n in PowerNode.All) if (n != null) nodes.Add(n);
+        List<PowerNode> nodes = new List<PowerNode>();      // 能接线的节点
+        List<PowerNode> consumers = new List<PowerNode>();  // 用电设备（靠电线杆供电）
+        foreach (PowerNode n in PowerNode.All)
+        {
+            if (n == null) continue;
+            if (n.IsConsumer) consumers.Add(n); else nodes.Add(n);
+        }
         Dictionary<PowerNode, PowerNode> parent = new Dictionary<PowerNode, PowerNode>();
         foreach (PowerNode n in nodes) parent[n] = n;
         foreach (Link l in _links)
@@ -376,6 +505,27 @@ public static class PowerGrid
             net.Capacity = CapacityIn(net);
             net.Stored = StoredIn(net);
         }
+
+        // 电线杆亮不亮：建好了、并且所在电网有电
+        foreach (PowerNode n in nodes)
+            if (n.kind == PowerNodeKind.Pole) n.powered = n.IsBuilt && HasPower(n.network);
+
+        // 用电设备：找给它供电的杆，挂进那根杆的电网；没有杆罩着 → 自己单独一张（没电的）网
+        foreach (PowerNode c in consumers)
+        {
+            PowerNode pole = FindFeeder(CenterOf(c), out bool live);
+            Network net = pole != null ? pole.network : null;
+            if (net == null)
+            {
+                net = new Network { id = _networks.Count + 1 };
+                _networks.Add(net);
+            }
+            net.nodes.Add(c);
+            c.network = net;
+            if (c.IsAlwaysOn && DemandOf(c) <= 0f) c.powered = c.IsBuilt && live;   // 不耗电的机炮 / 灯 / 电脑：马上更新有电 / 没电
+            else if (!live) c.powered = false;                  // 有档位的设备：杆没电了立刻断；接上电要等回合结算才通
+        }
+        return true;
     }
 
     static PowerNode Find(Dictionary<PowerNode, PowerNode> parent, PowerNode n)
@@ -437,11 +587,15 @@ public static class PowerGrid
 
     // 设备上的接线点（相对设备中心，单位）。按设计部提示单：
     //   风力发电机 = 塔身离地 0.5（电表盒）；蓄电池 = 右侧红色接线头；其他先接在中心。
-    static Vector3 WireAnchor(PowerNode n)
+    //   电线杆（12-16，v3 图）= 杆顶接线盒左右两个黄色接头：线的另一头在左边就接左点，在右边（或正上下方）接右点。
+    static readonly Vector3 PoleLeftAnchor = new Vector3(-0.120f, 1.950f, 0f);
+    static readonly Vector3 PoleRightAnchor = new Vector3(0.113f, 1.950f, 0f);
+    static Vector3 WireAnchor(PowerNode n, Vector3 otherEnd)
     {
         Vector3 p = n.transform.position;
         switch (n.kind)
         {
+            case PowerNodeKind.Pole: return p + (otherEnd.x < p.x ? PoleLeftAnchor : PoleRightAnchor);
             case PowerNodeKind.Turbine: return p + new Vector3(0f, 0.5f, 0f);
             case PowerNodeKind.Battery: return p + new Vector3(0.37f, 0.18f, 0f);
             case PowerNodeKind.Terminal: return BottomLeft(n.gameObject, p);   // 12-13 用户定：AI 终端机接在左下角
@@ -471,7 +625,7 @@ public static class PowerGrid
         foreach (Link l in _links)
         {
             if (l.line == null || l.a == null || l.b == null) continue;
-            Vector3 a = WireAnchor(l.a), b = WireAnchor(l.b);
+            Vector3 a = WireAnchor(l.a, l.b.transform.position), b = WireAnchor(l.b, l.a.transform.position);
             // 左边的点在前，贴图方向一致
             if (b.x < a.x) { Vector3 t = a; a = b; b = t; }
             float sag = Mathf.Min(MaxSag, Vector3.Distance(a, b) * SagPerUnit);
@@ -484,7 +638,7 @@ public static class PowerGrid
                 l.line.SetPosition(i, p);
             }
             Network n = l.a.network;
-            bool live = n != null && (n.Stored > 0.01f || n.Produced > 0f);
+            bool live = HasPower(n);   // 和电线杆、机炮用同一个判断
             bool art = l.line.sharedMaterial != null && l.line.sharedMaterial.mainTexture != null;
             Color c = art ? (live ? Color.white : new Color(0.7f, 0.7f, 0.7f, 1f))   // 电线图：断电压暗 30%
                           : (live ? new Color(1f, 0.85f, 0.3f, 0.9f) : new Color(0.55f, 0.55f, 0.6f, 0.8f));
@@ -502,7 +656,8 @@ public static class PowerGrid
     }
 }
 
-public enum PowerNodeKind { Terminal, Turbine, Heater, Cooler, Purifier, Battery }
+// Pole = 电线杆、Turret = 机炮、Lamp = 三脚架探照灯、Laptop = 便携电脑（12-16 新加，放在最后，前面几种的编号不变）
+public enum PowerNodeKind { Terminal, Turbine, Heater, Cooler, Purifier, Battery, Pole, Turret, Lamp, Laptop }
 
 // 电力节点：挂在终端机、风力发电机、蓄电池、加温器、降温器、水源净化器上。
 public class PowerNode : MonoBehaviour
@@ -515,13 +670,27 @@ public class PowerNode : MonoBehaviour
     public bool powered;          // 这一回合有没有通上电
     public float charge;          // 电池里存的电（终端机 / 蓄电池）
     public SpriteRenderer gauge;  // 蓄电池的电量条（可空）
+    public GameObject offCover;   // 电线杆：没电时盖在状态灯小窗上的暗块（可空）
+    public Behaviour onLight;     // 电线杆：有电时亮的小光（可空）
+    public TurretAnim turret;     // 机炮：把有电 / 没电告诉机炮的动画（没电 = 绿灯灭、缺电图标、不能开火）
 
     [System.NonSerialized] public PowerGrid.Network network;
     [System.NonSerialized] public int workAmount; // 净化器：这一回合要净化多少份雨水
 
     public bool IsGenerator => kind == PowerNodeKind.Terminal || kind == PowerNodeKind.Turbine;
     public bool IsStorage => kind == PowerNodeKind.Terminal || kind == PowerNodeKind.Battery;
+    // 有档位的用电设备（终端机「能源」页里能调档的那些）
     public bool IsDevice => kind == PowerNodeKind.Heater || kind == PowerNodeKind.Cooler || kind == PowerNodeKind.Purifier;
+    // 12-16：能接电线的 = 发电机、蓄电池（终端机两样都自带）、电线杆
+    public bool IsWired => kind == PowerNodeKind.Terminal || kind == PowerNodeKind.Turbine || kind == PowerNodeKind.Battery || kind == PowerNodeKind.Pole;
+    // 12-16：靠电线杆供电的用电设备（不接线）
+    public bool IsConsumer => IsDevice || IsAlwaysOn;
+    // 没有档位、有电就开的用电设备（机炮、三脚灯、电脑）。耗电看 PowerGrid 里的参数，demo 全是 0
+    public bool IsAlwaysOn => kind == PowerNodeKind.Turret || kind == PowerNodeKind.Lamp || kind == PowerNodeKind.Laptop;
+
+    // 电脑这种没有自己占地的设备：用桌子的占地中心判断在不在电线杆范围里（hasPowerCenter = true 时生效）
+    [System.NonSerialized] public bool hasPowerCenter;
+    [System.NonSerialized] public Vector3 powerCenter;
 
     // 供电优先级：数字小的先供电（电不够时数字大的先断）。
     public int Priority => kind == PowerNodeKind.Purifier ? 1 : 0;
@@ -544,6 +713,10 @@ public class PowerNode : MonoBehaviour
                 case PowerNodeKind.Heater: return LanguageGuard.Pick("营地加温器", "拠点ヒーター");
                 case PowerNodeKind.Purifier: return LanguageGuard.Pick("水源净化器", "浄水器");
                 case PowerNodeKind.Battery: return LanguageGuard.Pick("蓄电池", "蓄電池");
+                case PowerNodeKind.Pole: return Loc("power_pole", "电线杆");          // 12-16 新加的名字走翻译表
+                case PowerNodeKind.Turret: return Loc("power_turret", "ABA61-A 机炮");
+                case PowerNodeKind.Lamp: return Loc("power_lamp", "三脚架探照灯");
+                case PowerNodeKind.Laptop: return Loc("power_laptop", "便携电脑");
                 default: return LanguageGuard.Pick("营地降温器", "拠点クーラー");
             }
         }
@@ -559,14 +732,25 @@ public class PowerNode : MonoBehaviour
         }
     }
 
+    // 翻译表取字；翻译表还没准备好时用中文兜底
+    static string Loc(string key, string fallback) => LocalizationManager.Instance != null ? LocalizationManager.Instance.Get(key) : fallback;
+
     void OnEnable() { All.Add(this); PowerGrid.MarkDirty(); }
     void OnDisable() { All.Remove(this); PowerGrid.MarkDirty(); }
 
-    void OnBuildPlaced() { built = false; }
+    void OnBuildPlaced() { built = false; PowerGrid.MarkDirty(); }
     void OnBuildComplete() { built = true; PowerGrid.MarkDirty(); }
 
     void Update()
     {
+        PowerGrid.Refresh();   // 有改动就重算电网（每帧最多算一次，没改动时几乎不花时间）
+
+        // 电线杆的状态灯：有电 = 小窗原色 + 淡绿小光；没电 = 盖上暗块、关光（直接切，不闪）
+        if (offCover != null && offCover.activeSelf == powered) offCover.SetActive(!powered);
+        if (onLight != null) onLight.enabled = powered;
+        // 机炮：有电 / 没电交给机炮动画（绿灯、缺电图标、能不能开火都由它管）
+        if (turret != null) turret.powered = powered;
+
         if (gauge == null) return;
         float cap = PowerGrid.CapacityOf(this);
         float fill = cap > 0f ? Mathf.Clamp01(charge / cap) : 0f;
@@ -580,12 +764,13 @@ public static class WireTool
 {
     public static bool Active { get; private set; }
     static PowerNode _selected;
+    public static PowerNode Selected => _selected;   // 电线模式里点中的第一个节点（PowerRangeView：选中电线杆时显示范围）
     static GameObject _marker;
 
     public static void Toggle()
     {
         if (Active) Deactivate();
-        else { Active = true; Say(LanguageGuard.Pick("电线模式：先点一个设备，再点另一个设备把它们连起来（再连一次就拆掉）。", "電線モード：設備を一つクリックし、次に別の設備をクリックするとつながる（もう一度つなぐと外れる）。")); }
+        else { Active = true; Say(LanguageGuard.Pick("电线模式：先点一个发电机 / 蓄电池 / 电线杆，再点另一个把它们连起来（再连一次就拆掉）。用电设备不接线，放在电线杆旁边就有电。", "電線モード：発電機・蓄電池・電柱を一つクリックし、次に別のものをクリックするとつながる（もう一度つなぐと外れる）。電気を使う設備は配線不要、電柱の近くに置けば通電する。")); }
     }
 
     public static void Deactivate()
@@ -600,7 +785,13 @@ public static class WireTool
         if (node == null)
         {
             Select(null);
-            Say(LanguageGuard.Pick("这里没有可以接电线的设备（终端机、风力发电机、蓄电池、加温器、降温器、水源净化器）。", "ここには電線をつなげる設備がない（端末・風力発電機・蓄電池・ヒーター・クーラー・浄水器）。"));
+            Say(LanguageGuard.Pick("这里没有可以接电线的设备（终端机、风力发电机、蓄电池、电线杆）。", "ここには電線をつなげる設備がない（端末・風力発電機・蓄電池・電柱）。"));
+            return;
+        }
+        if (!node.IsWired)   // 12-16：用电设备不接线
+        {
+            Select(null);
+            Say(PowerGrid.NotWiredMessage(node));
             return;
         }
         if (_selected == null) { Select(node); return; }

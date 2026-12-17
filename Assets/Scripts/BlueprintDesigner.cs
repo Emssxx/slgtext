@@ -697,6 +697,7 @@ public class BlueprintDesigner : MonoBehaviour
     {
         PowerNode node = PowerGrid.NodeAt(cell);
         if (node == null) { _wireA = null; _con.Feedback("> " + L("bp_con_wire_none"), WarnC, 3f); return; }
+        if (!node.IsWired) { _wireA = null; _con.Feedback("> " + PowerGrid.NotWiredMessage(node), WarnC, 3f); return; }   // 12-16：用电设备不接线
         if (_wireA == null) { _wireA = node; _flash = 1f; _con.Feedback("> " + LF("bp_con_wire_from", node.DisplayName), AmberC, 3f); return; }
         if (_wireA == node) { _wireA = null; return; }
         string msg = PowerGrid.ToggleLink(_wireA, node);

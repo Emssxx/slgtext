@@ -110,6 +110,9 @@ public static class NewBuildings
         TurretAmmo ammo = go.AddComponent<TurretAmmo>();                     // 弹量：1 个弹匣 = 300 发，补弹 = 换弹匣（D36）
         ammo.magazineSize = d.turretAmmoBox;
         ammo.rounds = d.turretAmmoBox;                                      // 刚建好是满的
+        PowerNode pn = go.AddComponent<PowerNode>();                         // 12-16：机炮靠电线杆供电（不接线，在通电杆的范围里就有电）
+        pn.kind = PowerNodeKind.Turret;
+        pn.turret = t;                                                      // 有电 / 没电交给机炮动画（没电不能开火）
         d.prefab = go;
         _data[TurretId] = d;
         return d;

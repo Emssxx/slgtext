@@ -423,7 +423,11 @@ public class ConstructionManager : MonoBehaviour
     // 一块规划区建成了（组件删掉之前调，能读到它来自哪份蓝图）。蓝图完工的统计用。
     public static event System.Action<ConstructionSite> OnSiteCompleted;
 
-    void Complete(ConstructionSite site)
+    // 开局预置营地（StartingCamp）用：放下的规划区马上建成，不用人去施工。
+    // quiet = true：不在日志里刷「建成：xxx」、不弹建成提示、不算关系（开局一次放几十样东西，刷屏没意义）。
+    public void CompleteNow(ConstructionSite site, bool quiet = true) { Complete(site, quiet); }
+
+    void Complete(ConstructionSite site, bool quiet = false)
     {
         if (site == null) return;
         List<string> crew = new List<string>(site.builders); // 关系结算用（下面会逐个解除指派）
@@ -451,6 +455,7 @@ public class ConstructionManager : MonoBehaviour
         if (_panelSite == site) ClosePanel();
         if (BuildManager.Instance != null) BuildManager.Instance.FinishConstruction(go, blocks);
         else go.SendMessage("OnBuildComplete", SendMessageOptions.DontRequireReceiver);
+        if (quiet) return;                                   // 开局预置：到这里就够了，下面三样（日志、关系、提示）都跳过
         Say((jp ? "建設完了：" : "建成：") + siteName + (names.Count > 0 ? (jp ? "（担当：" : "（施工：") + string.Join("、", names) + "）" : ""));
         RelationshipManager.OnBuilt(crew, siteName); // 一起干活的人更亲近；其他人对施工的人多一点尊重
         OnSiteBuilt?.Invoke(siteName, names);

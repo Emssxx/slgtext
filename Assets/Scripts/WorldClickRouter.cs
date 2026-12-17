@@ -42,6 +42,8 @@ public interface IWorldInfo
 public class WorldClickRouter : MonoBehaviour
 {
     public static WorldClickRouter Instance { get; private set; }
+    // 现在信息浮窗显示的是哪个物体（没开浮窗时为空）。PowerRangeView 用它：点开电线杆时显示供电范围
+    public GameObject ShownObject => _popup != null && _popup.IsOpen && _shown.Valid ? _shown.go : null;
 
     [Header("信息浮窗")]
     public float width = 300f;

@@ -99,6 +99,8 @@ public class BuildableData : ScriptableObject
     public bool rotatable = false;
     [Tooltip("朝上 / 朝下时用的图（放置影子用；空 = 和朝左右一样）")]
     public Sprite spriteVertical;
+    [Tooltip("四个朝向各一张图（右、下、左、上），放置影子直接用对应那张、不翻转。三脚灯用；空 = 按上面的横 / 纵图翻转")]
+    public Sprite[] facingSprites;
 
     [Header("机炮")]
     public float turretDamage = 0f;          // 每发伤害

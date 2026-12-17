@@ -621,6 +621,7 @@ public class RegionDirector : MonoBehaviour
         GridManager g = GridManager.Instance;
         const int Inset = 2, Gap = 2;
         bool placed = false;
+        List<RectInt> tables = new List<RectInt>();   // 这个区域摆下的桌子（占了哪些小格）
         for (int i = 0; i < count; i++)
         {
             bool vertical = Random.value < 0.5f;
@@ -654,7 +655,8 @@ public class RegionDirector : MonoBehaviour
                 sr.sprite = sprite;
                 sr.sortingOrder = 0;                                              // 组内：桌子最底层（纸 1~3、电脑 10、屏幕光 11）
                 sr.spriteSortPoint = SpriteSortPoint.Pivot;                       // 按桌脚（轴心）比前后，不按图片中心
-                DecorateTable(go.transform, vertical);                            // 12-16：桌上随机摆废纸、横桌 50% 放一台黑屏电脑
+                DecorateTable(go.transform, vertical, c);                         // 12-16：桌上随机摆废纸、横桌 50% 放一台黑屏电脑（c = 桌子占地中心，电脑按它取电）
+                tables.Add(new RectInt(o.x, o.y, size.x, size.y));                // 记下来：后面在某张桌子旁边摆三脚灯
                 GameObject nav = new GameObject("TableNav");                      // 看不见的方块：这块地不能走
                 nav.layer = 2;
                 nav.transform.SetParent(go.transform, false);
@@ -670,7 +672,33 @@ public class RegionDirector : MonoBehaviour
                 break;
             }
         }
+        // 12-16：摆了桌子的区域，50% 几率在某张桌子旁 2 格内摆 1 盏三脚灯（朝向随机，区域没电所以开局灭着）
+        if (tables.Count > 0 && Random.value < 0.5f) PlaceLampNear(r, tables[Random.Range(0, tables.Count)]);
         if (placed && TerrainSystem.Instance != null) TerrainSystem.Instance.RequestRebake();   // 多了挡路的东西：重新烘焙导航
+    }
+
+    // 在桌子旁 2 小格内找一个空格摆三脚灯（不挡路，但占住这一格，免得别的东西叠上来）。找不到就不摆。
+    void PlaceLampNear(Region r, RectInt table)
+    {
+        if (!TripodLamp.HasArt()) return;
+        GridManager g = GridManager.Instance;
+        const int Reach = 2;                                                   // 离桌子最多几小格
+        for (int attempt = 0; attempt < 24; attempt++)
+        {
+            Vector2Int cell = new Vector2Int(
+                Random.Range(table.xMin - Reach, table.xMax + Reach),
+                Random.Range(table.yMin - Reach, table.yMax + Reach));
+            if (table.Contains(cell)) continue;                                // 不能放在桌子上
+            if (!g.IsBuildable(cell.x, cell.y)) continue;                      // 要是空地
+            if (!InsideShape(r, cell, Vector2Int.one, 0)) continue;           // 要在区域里面
+
+            g.SetOccupied(cell.x, cell.y, "三脚灯");
+            r.decorCells.Add(new RectInt(cell.x, cell.y, 1, 1));
+            GameObject lamp = TripodLamp.Create("Lamp_Tripod", transform, Random.Range(0, 4));   // 朝向随机
+            lamp.transform.position = g.CellToWorld(cell);                     // 灯脚放在格子中心
+            r.decor.Add(lamp);
+            return;
+        }
     }
 
     // ---------------- 12-16 先遣调查站：桌上的废纸和电脑（设计部「提示单_先遣调查站素材入游戏」第二节）----------------
@@ -681,7 +709,7 @@ public class RegionDirector : MonoBehaviour
 
     // 给一张桌子摆东西。table = 桌子物体（轴心在桌脚中点），vertical = 是不是竖桌。
     // 用的是和区域生成同一个随机数（UnityEngine.Random），所以同一个存档每次摆法一样。
-    void DecorateTable(Transform table, bool vertical)
+    void DecorateTable(Transform table, bool vertical, Vector3 tableCenter)
     {
         bool bloodTable = table.name.EndsWith("_Blood");        // 桌子是带血版吗（物体名 = 图名）
 
@@ -716,6 +744,17 @@ public class RegionDirector : MonoBehaviour
                     RenderMats.MakeUnlit(g);                                     // 不受光：黑暗里屏幕也是亮的
                     g.enabled = false;                                           // 现在没电：藏起来
                 }
+                // 12-16 供电：电脑是用电设备，不接线；按桌子的占地中心判断在不在通电电线杆的范围里
+                PowerNode pn = lap.gameObject.AddComponent<PowerNode>();
+                pn.kind = PowerNodeKind.Laptop;
+                pn.hasPowerCenter = true;
+                pn.powerCenter = tableCenter;
+                LaptopScreen screen = lap.gameObject.AddComponent<LaptopScreen>();   // 有电亮屏、没电黑屏
+                screen.node = pn;
+                screen.body = lap;
+                screen.glow = lap.transform.Find("Laptop_Glow") != null ? lap.transform.Find("Laptop_Glow").GetComponent<SpriteRenderer>() : null;
+                screen.offSprite = off;
+                screen.onSprite = CampArt.Load("Laptop_On");
                 hasLaptop = true;
                 xMin = 0.10f; xMax = 0.60f;                                      // 有电脑：纸只能放右半边
             }

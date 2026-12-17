@@ -133,6 +133,8 @@ public class BuildManager : MonoBehaviour
     }
 
     public bool IsBuildMode => _buildMode;
+    public BuildableData SelectedData => _selectedData;                                   // 现在选着要放的建筑（PowerRangeView 看它是不是电线杆 / 用电设备）
+    public GameObject GhostObject => _ghost != null && _ghost.activeSelf ? _ghost : null;  // 鼠标下的半透明预览（没显示时为空）
 
     // ——阶段B：菜单——————————————————————————————————————
 
@@ -372,7 +374,11 @@ public class BuildManager : MonoBehaviour
         _ghostSr.sprite = psr != null && psr.sprite != null ? psr.sprite : _selectedData.sprite;
         _ghostSr.flipX = false;
         _ghostSr.flipY = false;
-        if (_selectedData.rotatable)                                  // 机炮：影子跟着朝向换图 / 翻转
+        if (_selectedData.rotatable && _selectedData.facingSprites != null && _selectedData.facingSprites.Length == 4 && _selectedData.facingSprites[_facing] != null)
+        {
+            _ghostSr.sprite = _selectedData.facingSprites[_facing];  // 三脚灯：四个朝向各有一张画好的图，直接换，不翻转
+        }
+        else if (_selectedData.rotatable)                             // 机炮：影子跟着朝向换图 / 翻转
         {
             bool vertical = _facing == 1 || _facing == 3;
             if (vertical && _selectedData.spriteVertical != null) _ghostSr.sprite = _selectedData.spriteVertical;

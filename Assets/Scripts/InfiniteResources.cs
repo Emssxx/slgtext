@@ -8,7 +8,7 @@ using UnityEngine.InputSystem;
 //     木材、石头、矿石、纤维、纳米物质、异变结晶，以及所有建造物造价里用到的材料。
 //   不改任何扣材料的代码（NPC 建造、蓝图、终端研究照常扣），只是扣完马上补满，
 //   所以界面上的数字、各种「够不够」判断都正常工作。
-//   食物、水、药品、武器不补（会影响 NPC 生存测试）；电力也不管。
+//   净化水也补（仓库里的 water）；食物、药品、武器不补（会影响 NPC 生存测试）；电力也不管。
 //   关掉时把这些材料恢复成打开前的数量。
 //   运行时自己生成，不用改场景。
 // ============================================================================
@@ -23,6 +23,7 @@ public class InfiniteResources : MonoBehaviour
     {
         ResourceInfo.WoodItem, ResourceInfo.StoneItem, ResourceInfo.OreItem, ResourceInfo.FiberItem,
         "nano", "crystal",
+        WaterWorks.WaterItem,   // 净化水（12-17 用户要求：测试时水也无限）
     };
 
     readonly Dictionary<string, int> _before = new Dictionary<string, int>();   // 打开前每种材料有几个（关掉时恢复）

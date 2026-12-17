@@ -30,6 +30,8 @@ public class CampZone : MonoBehaviour
     [Tooltip("留几个出入口（1 或 2）。出入口不用修墙，算围合时当作已经围上。")]
     [Range(1, 2)] public int gateCount = 1;
     public float rescanInterval = 2f;
+    [Tooltip("固定出入口在哪一边（south / north / east / west）。空 = 照旧朝地图中心那一边。开局预置营地（StartingCamp）会设成 south")]
+    public string fixedGateSide = "";
 
     [Header("调试（勾上后游戏画面里画出范围；玩家正常玩看不到）")]
     public bool debugDraw = false;
@@ -216,6 +218,20 @@ public class CampZone : MonoBehaviour
         }
     }
 
+    // ============ 开局预置营地（StartingCamp）用 ============
+
+    // 马上按现在的 size / fixedGateSide 重新划一次范围（不等下一次扫描）。已经锁定的不动。
+    public void RebuildNow()
+    {
+        GridManager g = GridManager.Instance;
+        if (g == null || Locked) return;
+        _builtCenter = new Vector2Int(int.MinValue, int.MinValue);   // 让 Rebuild 认为「变了」，一定重划
+        Rebuild(g);
+    }
+
+    // 锁定范围：以后不再跟着营地中心（终端机）移动。开局一圈墙摆好后马上调用，免得终端机一放范围就挪。
+    public void Lock() { if (Ready) Locked = true; }
+
     // ============ 划范围 ============
 
     void Rebuild(GridManager g)
@@ -245,6 +261,7 @@ public class CampZone : MonoBehaviour
         Vector3 mapCenter = new Vector3(g.origin.x + g.gridWidth * g.cellSize * 0.5f, g.origin.y + g.gridHeight * g.cellSize * 0.5f, 0f);
         Vector2 d = mapCenter - c;
         string gateSide = d.sqrMagnitude < 1f ? "south" : Mathf.Abs(d.x) > Mathf.Abs(d.y) ? (d.x > 0f ? "east" : "west") : (d.y > 0f ? "north" : "south");
+        if (!string.IsNullOrEmpty(fixedGateSide)) gateSide = fixedGateSide;   // 开局预置营地：大门固定在这一边（方案卡：南边正中）
         MarkGate(g, gateSide);
         if (gateCount >= 2) MarkGate(g, Opposite(gateSide));
         Ready = Slots.Count > 0;

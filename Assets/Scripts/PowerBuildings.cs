@@ -16,6 +16,18 @@ public static class PowerBuildings
     public const string CoolerId = "camp_cooler";
     public const string CollectorId = "rain_collector";
     public const string PurifierId = "water_purifier";
+    public const string PoleId = "power_pole";             // 电线杆（12-16，v3 图）
+    public const string LampId = "tripod_lamp";            // 三脚架探照灯（12-16，v5 图）
+
+    // 三脚灯的数值（提示单；demo 先不考虑消费，造价填 0，以后改这里）
+    public static int LampCostParts = 0;                   // 造价（初稿 2 零件）
+    public static float LampMaxHp = 40f;                   // 耐久
+
+    // 电线杆的图（v3，PPU 1003.81，轴心在杆脚，高 2.10 单位，原尺寸不缩小）
+    const string ArtPole = "BuildingArt/PowerPole";
+    static readonly Vector3 PoleLampPos = new Vector3(0.077f, 2.049f, 0f);          // 状态灯小窗（相对杆脚）
+    static readonly Color PoleLampColor = new Color(0x9F / 255f, 0xE8 / 255f, 0xC0 / 255f);   // #9FE8C0 淡绿
+    static readonly Color PoleCoverColor = new Color(0x3A / 255f, 0x3C / 255f, 0x42 / 255f);  // #3A3C42 没电时的暗块
 
     // 风力发电机的美术图（Resources 里的路径）
     const string ArtTurbineBase = "BuildingArt/WindTurbine_Base";      // 塔身（轴心 = 底座占地的正中）
@@ -78,6 +90,8 @@ public static class PowerBuildings
         t.costParts = 5; t.maxHp = 100f; t.powerByWind = new float[] { 0.1f, 3f, 6f, 10f };   // 微风 / 中风 / 大风 / 亚空间风暴
         BuildableData b = _data[BatteryId];
         b.costParts = 4; b.maxHp = 120f; b.powerStorage = 50f;
+        if (Resources.Load<Sprite>(ArtPole) != null) list.Add(Pole());   // 电线杆（图在才加）
+        if (TripodLamp.HasArt()) list.Add(Lamp());                       // 三脚架探照灯（图在才加）
         list.Add(Get(HeaterId, "营地加温器", "拠点ヒーター", PowerNodeKind.Heater, BuildCategory.Living, 1, BoxSprite(true)));
         list.Add(Get(CoolerId, "营地降温器", "拠点クーラー", PowerNodeKind.Cooler, BuildCategory.Living, 1, BoxSprite(false)));
         list.Add(Get(CollectorId, "雨水收集器", "雨水タンク", null, BuildCategory.Production, 0, CollectorSprite()));
@@ -115,6 +129,112 @@ public static class PowerBuildings
         d.prefab = MakeTemplate(id, kind, sprite);
         _data[id] = d;
         return d;
+    }
+
+    // ---------------- 电线杆（12-16 供电规则 + 设计部提示单「先遣调查站素材入游戏」第四节）----------------
+    //   占 1 小格、不挡路（NPC 能从旁边走过）、造价 1 零件、耐久 100（PowerGrid.PoleMaxHp）；
+    //   不发电不存电：一是中继（把线架起来拉远），二是给周围 7×7 小格里的用电设备供电（PowerGrid 里算）。
+    //   杆顶状态灯：有电 = 小窗原色 + 淡绿小光；没电 = 盖一块暗色小方块、关光。
+    static BuildableData Pole()
+    {
+        if (_data.TryGetValue(PoleId, out BuildableData cached) && cached != null && cached.prefab != null) return cached;
+        Sprite art = Resources.Load<Sprite>(ArtPole);
+        BuildableData d = ScriptableObject.CreateInstance<BuildableData>();
+        d.name = PoleId;
+        d.id = PoleId;
+        d.displayName = "电线杆";
+        d.displayNameJa = "電柱";
+        d.sprite = art;
+        d.autoFootprint = false;                 // 图很高，占地只算杆脚那 1 小格
+        d.width = 1;
+        d.height = 1;
+        d.blocksMovement = false;                // 不挡路（不烘进导航障碍，子弹也能飞过去）
+        d.buildTime = 1f;
+        d.buildCategory = BuildCategory.Power;
+        d.requiredTier = 0;
+        d.category = BuildableCategory.Other;
+        d.costParts = 1;
+        d.maxHp = PowerGrid.PoleMaxHp;
+
+        if (_holder == null) { _holder = new GameObject("PowerBuildingTemplates"); _holder.SetActive(false); }
+        GameObject go = new GameObject(PoleId);
+        go.transform.SetParent(_holder.transform, false);
+        SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = art;                         // 原尺寸，不缩放
+        BoxCollider2D col = go.AddComponent<BoxCollider2D>();   // 只用来点选（不挡路，因为 blocksMovement = false）
+        col.size = new Vector2(0.3f, 0.3f);
+        PowerNode node = go.AddComponent<PowerNode>();
+        node.kind = PowerNodeKind.Pole;
+
+        // 没电时的暗块：盖在小窗上（0.030 × 0.026 单位，顺时针约 20° 跟小窗斜度对齐）
+        GameObject cover = new GameObject("StatusOff");
+        cover.transform.SetParent(go.transform, false);
+        cover.transform.localPosition = PoleLampPos;
+        cover.transform.localRotation = Quaternion.Euler(0f, 0f, -20f);
+        cover.transform.localScale = new Vector3(0.030f, 0.026f, 1f);
+        SpriteRenderer csr = cover.AddComponent<SpriteRenderer>();
+        csr.sprite = WhiteSprite();
+        csr.color = PoleCoverColor;
+        csr.sortingOrder = 5;                    // 在杆图上面（建好后整根杆在一个 SortingGroup 里，这里只管杆内部的前后）
+        node.offCover = cover;
+
+        // 有电时的小光（#9FE8C0，亮度 0.5，半径 0.15）。不是 URP 时没有灯，就只靠暗块显示
+        UnityEngine.Rendering.Universal.Light2D lamp = WorldLighting.CreatePoint("StatusLight", go.transform, PoleLampColor, 0.5f, 0.15f, 360f);
+        if (lamp != null)
+        {
+            lamp.transform.localPosition = PoleLampPos;
+            lamp.enabled = false;                // 一开始没电
+            node.onLight = lamp;
+        }
+
+        d.prefab = go;
+        _data[PoleId] = d;
+        return d;
+    }
+
+    // ---------------- 三脚架探照灯（12-16，提示单第三节）----------------
+    //   占 1 小格、不挡路、能按 R 转朝向（右 → 下 → 左 → 上）；有电就亮、没电就灭（样子和灯光见 TripodLamp）。
+    static BuildableData Lamp()
+    {
+        if (_data.TryGetValue(LampId, out BuildableData cached) && cached != null && cached.prefab != null) return cached;
+        BuildableData d = ScriptableObject.CreateInstance<BuildableData>();
+        d.name = LampId;
+        d.id = LampId;
+        d.displayName = "三脚架探照灯";
+        d.displayNameJa = "三脚架投光器";
+        d.sprite = TripodLamp.LoadSprite(1, "Off");      // 菜单图标：朝下那张
+        d.autoFootprint = false;                         // 占地只算灯脚 1 小格
+        d.width = 1;
+        d.height = 1;
+        d.blocksMovement = false;                        // 不挡路
+        d.rotatable = true;                              // 放的时候按 R 转朝向
+        d.facingSprites = new Sprite[4];                 // 放置影子：每个朝向用自己那张图，不翻转
+        for (int f = 0; f < 4; f++) d.facingSprites[f] = TripodLamp.LoadSprite(f, "Off");
+        d.buildTime = 1f;
+        d.buildCategory = BuildCategory.Power;
+        d.requiredTier = 0;
+        d.category = BuildableCategory.Other;
+        d.costParts = LampCostParts;
+        d.maxHp = LampMaxHp;
+
+        if (_holder == null) { _holder = new GameObject("PowerBuildingTemplates"); _holder.SetActive(false); }
+        d.prefab = TripodLamp.Create(LampId, _holder.transform, 1);
+        _data[LampId] = d;
+        return d;
+    }
+
+    // 1×1 单位的白色方块（代码画的小色块用，缩放成需要的大小再染色）
+    static Sprite _white;
+    static Sprite WhiteSprite()
+    {
+        if (_white != null) return _white;
+        Texture2D t = new Texture2D(4, 4, TextureFormat.RGBA32, false);
+        Color[] px = new Color[16];
+        for (int i = 0; i < 16; i++) px[i] = Color.white;
+        t.SetPixels(px);
+        t.Apply();
+        _white = Sprite.Create(t, new UnityEngine.Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f);   // 4 像素 = 1 单位
+        return _white;
     }
 
     // 模板：放在一个关着的父物体下面（自己是开着的），这样 Instantiate 出来的副本是开着的，模板本身却看不见。

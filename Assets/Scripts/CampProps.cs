@@ -62,6 +62,7 @@ public class CampProps : MonoBehaviour
     void TryPlaceContainer()
     {
         if (!placeContainer) { _done = true; return; }
+        if (StartingCamp.Handles) { _done = true; return; }   // 开局预置营地会自己按布局摆集装箱（调下面的 PlaceAtFoot），这里不再摆
         CampZone z = CampZone.Instance;
         GridManager g = GridManager.Instance;
         if (z == null || !z.Ready || g == null || !TerrainSystem.HasMap) return;   // 还没准备好：等下一次
@@ -90,9 +91,29 @@ public class CampProps : MonoBehaviour
         _done = true;                                         // 放没放成都只试这一轮
     }
 
-    void Place(GridManager g, Sprite sprite, Vector2Int origin, Vector2Int size)
+    // 开局预置营地（StartingCamp）用：把集装箱的箱底正中放在 foot（世界坐标）。
+    // 占地只记「还空着的格子」：集装箱后半截压在北边那圈铁丝网的格子上，那几格仍算铁丝网（营地才算围死）。
+    public void PlaceAtFoot(Vector3 foot)
     {
-        g.SetAreaOccupied(origin, size, ContainerName);       // 这几格记成集装箱：别的建筑建不上来
+        GridManager g = GridManager.Instance;
+        Sprite sprite = CampArt.Load("Camp_Container");      // 布局 C：横放
+        if (g == null || sprite == null) return;
+        int w = Mathf.Max(1, Mathf.RoundToInt(sprite.bounds.size.x / g.cellSize));
+        int depth = Mathf.Max(Mathf.RoundToInt(depthHorizontal * GridManager.Subdivision), Mathf.CeilToInt(sprite.bounds.size.y / g.cellSize - 0.25f));
+        Vector2Int size = new Vector2Int(w, Mathf.Max(1, depth));
+        Vector2Int footCell = g.WorldToCell(foot);
+        Vector2Int origin = new Vector2Int(footCell.x - (w - 1) / 2, footCell.y);   // 箱底那一排是占地的最下面一排
+        Place(g, sprite, origin, size, true);
+        _done = true;
+    }
+
+    void Place(GridManager g, Sprite sprite, Vector2Int origin, Vector2Int size, bool onlyFreeCells = false)
+    {
+        if (!onlyFreeCells) g.SetAreaOccupied(origin, size, ContainerName);       // 这几格记成集装箱：别的建筑建不上来
+        else
+            for (int x = origin.x; x < origin.x + size.x; x++)
+                for (int y = origin.y; y < origin.y + size.y; y++)
+                    if (g.IsBuildable(x, y)) g.SetOccupied(x, y, ContainerName);   // 只记空着的格（铁丝网的格子不改名）
         TerrainSystem.ClearGrass(origin, size);               // 地上的草清掉
 
         Vector3 center = g.AreaCenter(origin, size);

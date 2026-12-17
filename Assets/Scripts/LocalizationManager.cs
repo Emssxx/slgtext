@@ -239,6 +239,15 @@ public class LocalizationManager : MonoBehaviour
             { "storage_use_btn",     ("[ 使用 ]", "[ 使う ]") },                             // 使用按钮（没选对象时）
             { "prop_weapon_rack",    ("武器架", "武器ラック") },                             // 武器架的名字（WeaponRack，D37）
             { "prop_ammo_cabinet",   ("机炮弹药柜", "機関砲弾薬棚") },                         // 机炮弹药柜的名字（AmmoCabinet，D37）
+            // —— 12-16 供电规则：电线杆 ——
+            { "power_pole",          ("电线杆", "電柱") },
+            { "power_turret",        ("ABA61-A 机炮", "ABA61-A 機関砲") },
+            { "power_lamp",          ("三脚架探照灯", "三脚架投光器") },
+            { "power_laptop",        ("便携电脑", "ノートPC") },
+            { "power_wire_consumer", ("{0} 不用接线，放在电线杆旁边就有电。", "{0}は配線不要。電柱の近くに置けば通電する。") },
+            { "power_wire_full",     ("{0} 已经接满 {1} 根线了。", "{0}はもう {1} 本つながっている。") },
+            { "power_preview_on",    ("有电", "通電") },          // 放用电设备时预览上方的标签
+            { "power_preview_off",   ("没电", "未通電") },
             { "btn_use",             ("使用", "使う") },
             { "log_use_item",        ("{0} 使用了{1}。", "{0}は{1}を使った。") },
             { "item_fail_no_target", ("没有使用对象。先选择一个 NPC 对话。", "使用対象がいない。先にNPCを選んで会話しよう。") },
