@@ -453,57 +453,142 @@ public class NpcTaskRunner : MonoBehaviour
                               : self.npcName + " 从" + from + "采到 " + itemName + " ×" + amount + "，搬回了仓库。");
     }
 
-    // reload_turret：走到弹药柜 → 拿 1 个机炮弹匣（抱在胸前）→ 走到机炮旁 ≤1 小格 → 装填 3 秒 → 机炮 = 300 发。
-    // 半路被打断 / 人倒下：TurretResupply 每帧在盯着，会把弹匣退回柜子；这里只处理「走不到 / 柜子空了」。
+    // reload_turret：去拿 1 个机炮弹匣（弹药柜或地上，挑近的）→ 抱着走到机炮旁 ≤1 小格 → 装填 3 秒 → 机炮 = 300 发。
+    // turretKey = "@ground"：专门去捡地上的弹匣，捡起后有炮台低于 30% 就去装，没有就送回弹药柜（5.6 步）。
+    // 半路被打断 / 人倒下：TurretResupply 每帧在盯着，会让弹匣掉在脚下、打日志；这里处理「走不到 / 弹匣没了」。
+    // D49 修①：每次等待（走路、拿弹匣、装填）回来都先问 TurretResupply.OnTrip —— 这一趟已经被作废了（人倒下 / 被打断）
+    //          就马上停：不再装炮台、不再送柜子、不再打第二遍日志。
     IEnumerator DoReloadTurret(string turretKey)
     {
         NpcData self = Self;
         if (self == null) yield break;
         string id = CurrentId;
+        bool pickup = turretKey == TurretResupply.GroundKey;      // 专门去捡地上的弹匣
 
-        // 1. 定下给哪台补、从哪个柜子拿（自动派人时指定了炮台；chat 叫人时挑最缺弹的那台）
-        TurretAmmo turret = TurretResupply.FindTurret(turretKey);
-        if (turret == null) turret = TurretResupply.PickTurret(transform.position);
-        AmmoCabinet cab = TurretResupply.PickCabinet(transform.position);
-        if (turret == null) { Report(self, null, self.npcName + "：" + L("fail_reload_full")); yield break; }
-        if (cab == null) { Report(self, null, self.npcName + "：" + L("fail_reload_empty")); yield break; }
-        TurretResupply.BeginTrip(id, turret, _mover);           // 占住这台炮台（别人不会再被派来补同一台）
-
-        // 2. 走到弹药柜前，拿 1 个弹匣
-        self.currentAction = L("reload_act_fetch");
-        yield return StartCoroutine(WalkTo(TurretResupply.CabinetStand(cab), 30f));
-        _mover.Stop();
-        if (!TurretResupply.NearCabinet(transform.position, cab))   // 走不到柜子跟前
+        // 1. 定下给哪台补、从哪拿
+        TurretAmmo turret = null;
+        AmmoCabinet cab = null;
+        GroundItem ground = null;
+        if (pickup)
         {
-            TurretResupply.EndTrip(id, false);
-            Report(self, null, LF("reload_log_back", self.npcName));
-            yield break;
+            // 专门去捡：挑最近的地上弹匣；捡起来没地方用（没炮台缺弹、柜子也都满了）就不去
+            if (!TurretResupply.CanPickUp(transform.position, out string failText)) { Report(self, null, self.npcName + "：" + failText); yield break; }
+            ground = GroundItem.Nearest(TurretResupply.MagId, transform.position);
         }
-        if (!TurretResupply.TakeMagazine(id, cab, transform))       // 柜子里已经被拿空了
+        else
         {
-            TurretResupply.EndTrip(id, false);
-            Report(self, null, LF("reload_log_no_mag", self.npcName));
-            yield break;
+            // 补弹：自动派人时指定了炮台；chat 叫人时挑最缺弹的那台。弹匣在柜子和地上之间挑离自己最近的（规则③）
+            turret = TurretResupply.FindTurret(turretKey);
+            if (turret == null) turret = TurretResupply.PickTurret(transform.position);
+            if (turret == null) { Report(self, null, self.npcName + "：" + L("fail_reload_full")); yield break; }
+            if (!TurretResupply.PickSource(transform.position, out cab, out ground)) { Report(self, null, self.npcName + "：" + L("fail_reload_empty")); yield break; }
+        }
+        TurretResupply.BeginTrip(id, turret, _mover, ground);   // 占住这台炮台 / 认领这个地上弹匣（别人不会再被派来）
+
+        // 2. 走过去拿 1 个弹匣
+        if (ground != null)
+        {
+            // 2a. 地上的弹匣：走到它旁边捡起来
+            self.currentAction = L("reload_act_pickup");
+            Vector3 gp = ground.transform.position;                 // 弹匣在地上的位置（= 掉落者的脚底）
+            Vector3 want = gp - new Vector3(0f, Grenade.FEET_Y, 0f); // 人站在这里时，脚底正好在弹匣上（人物体在脚底上方 0.453）
+            Vector3 stand = NpcNav.Sample(want, 0.6f, out Vector3 s) ? s : want;
+            yield return StartCoroutine(WalkTo(stand, 30f));
+            if (!TurretResupply.OnTrip(id)) yield break;            // 路上倒下 / 被打断：这一趟已作废
+            _mover.Stop();
+            bool reached = Vector2.Distance(transform.position, stand) <= 0.6f
+                        || Vector2.Distance(TurretResupply.FeetOf(transform), gp) <= 0.6f;   // 走到了站位，或者脚底已经在弹匣旁边
+            if (!reached)                                           // 走不到弹匣旁边
+            {
+                TurretResupply.EndTrip(id, false);
+                Report(self, null, LF("reload_log_cant_reach", self.npcName));
+                yield break;
+            }
+            if (pickup && TurretResupply.NowhereToPut(transform.position))
+            {
+                TurretResupply.EndTrip(id, false);                  // 规则⑤：没炮台缺弹、柜子也都满 6 个了 → 不捡，留在地上
+                Report(self, null, self.npcName + "：" + TurretResupply.FullText());
+                yield break;
+            }
+            if (!TurretResupply.TakeGround(id, transform))          // 弹匣不见了（合雾消失）
+            {
+                TurretResupply.EndTrip(id, false);
+                Report(self, null, LF("reload_log_gone", self.npcName));
+                yield break;
+            }
+        }
+        else
+        {
+            // 2b. 弹药柜：走到柜子前拿
+            self.currentAction = L("reload_act_fetch");
+            yield return StartCoroutine(WalkTo(TurretResupply.CabinetStand(cab), 30f));
+            if (!TurretResupply.OnTrip(id)) yield break;            // 路上倒下 / 被打断：这一趟已作废
+            _mover.Stop();
+            if (!TurretResupply.NearCabinet(transform.position, cab))   // 走不到柜子跟前（还没拿到弹匣，什么都不掉）
+            {
+                TurretResupply.EndTrip(id, false);
+                Report(self, null, LF("reload_log_cant_reach", self.npcName));
+                yield break;
+            }
+            if (!TurretResupply.TakeMagazine(id, cab, transform))       // 柜子里已经被拿空了
+            {
+                TurretResupply.EndTrip(id, false);
+                Report(self, null, LF("reload_log_no_mag", self.npcName));
+                yield break;
+            }
         }
         yield return new WaitForSeconds(0.8f);                      // 拿弹匣的一下
+        if (!TurretResupply.OnTrip(id)) yield break;                // 拿的时候倒下 / 被打断：弹匣已经掉在地上，这一趟作废
+
+        // 2c. 专门去捡的：现在才定去哪 —— 有炮台低于 30% 就去装（规则⑤）；没有就送回弹药柜
+        if (pickup)
+        {
+            turret = TurretResupply.PickLowTurret(transform.position);
+            if (turret != null) TurretResupply.SetTripTurret(id, turret);   // 占住这台（别人不会再被派去）
+            else
+            {
+                self.currentAction = L("reload_act_return");
+                AmmoCabinet back = TurretResupply.PickCabinetWithSpace(transform.position);
+                if (back != null) yield return StartCoroutine(WalkTo(TurretResupply.CabinetStand(back), 30f));
+                if (!TurretResupply.OnTrip(id)) yield break;        // 送回去的路上倒下 / 被打断：这一趟已作废
+                _mover.Stop();
+                // 柜子没了 / 走到之前被别人放满了 / 走不到：弹匣掉在脚下
+                if (back == null || !TurretResupply.NearCabinet(transform.position, back) || !TurretResupply.StoreMagazine(id, back))
+                {
+                    TurretResupply.EndTrip(id, false);
+                    Report(self, null, LF("reload_log_drop", self.npcName));
+                    yield break;
+                }
+                TurretResupply.EndTrip(id, true);                   // 已经放进柜子：柜子 +1
+                Report(self, null, LF("reload_log_stored", self.npcName));
+                yield break;
+            }
+        }
 
         // 3. 抱着弹匣走到炮台旁（慢 30%，不开枪）
         self.currentAction = L("reload_act_carry");
         if (turret != null) yield return StartCoroutine(WalkTo(TurretResupply.TurretStand(turret, transform.position), 30f));
+        if (!TurretResupply.OnTrip(id)) yield break;                // 抱着弹匣走的路上倒下 / 被打断：弹匣已经掉在地上
         _mover.Stop();
         if (turret == null || !TurretResupply.NearTurret(transform.position, turret))   // 炮台没了 / 走不到
         {
-            TurretResupply.EndTrip(id, false);                      // 弹匣退回柜子
-            Report(self, null, LF("reload_log_back", self.npcName));
+            TurretResupply.EndTrip(id, false);                      // 弹匣掉在脚下
+            Report(self, null, LF("reload_log_drop", self.npcName));
             yield break;
         }
 
         // 4. 装填 3 秒 → 换上新弹匣（旧弹匣连剩下的子弹一起作废）
         self.currentAction = L("reload_act_load");
         yield return new WaitForSeconds(TurretResupply.LoadSeconds);
-        if (turret == null) { TurretResupply.EndTrip(id, false); yield break; }   // 装到一半炮台被打坏了
+        if (!TurretResupply.OnTrip(id)) yield break;                // D49 修①：装填的 3 秒里倒下 / 被打断 → 不装，炮台弹量不变
+        if (turret == null)                                       // 装到一半炮台被打坏了：弹匣掉在脚下
+        {
+            TurretResupply.EndTrip(id, false);
+            Report(self, null, LF("reload_log_drop", self.npcName));
+            yield break;
+        }
         turret.LoadMagazine();
-        TurretResupply.EndTrip(id, true);                           // 弹匣已经装进去：不退回，胸前的图拿掉
+        TurretResupply.EndTrip(id, true);                           // 弹匣已经装进去：不掉，角色放下手
         Report(self, null, LF("reload_log_done", self.npcName));
     }
 

@@ -929,6 +929,7 @@ public class RegionDirector : MonoBehaviour
             if (TerrainSystem.Instance != null) TerrainSystem.Instance.RequestRebake();
         }
         // ABA 小组不跟着消失：他们是来清除一切的，放出来就留在世界里。
+        GroundItem.ClearOutsideCamp();                        // 掉在营地外的地上物品（例如机炮弹匣）跟着合雾消失；营地里的留着（5.6 步）
 
         if (w != null) AddEvent(w, LF("region_event_gone", CampZone.SideName(r.side, LanguageGuard.IsJp), Name(r.type)));
         if (HudToasts.Instance != null) HudToasts.Instance.Show("region : closed", L("region_toast_gone"), Name(r.type));

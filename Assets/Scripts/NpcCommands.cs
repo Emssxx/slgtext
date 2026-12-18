@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
 // 指令的种类。
-public enum CmdIntent { Go, Return, UseItem, Fetch, Gather, Rest, Eat, Push, Harvest, PutBack, Reload }   // Reload = 给机炮补弹（TurretResupply）
+public enum CmdIntent { Go, Return, UseItem, Fetch, Gather, Rest, Eat, Push, Harvest, PutBack, Reload, PickupMag }   // Reload = 给机炮补弹；PickupMag = 捡地上的机炮弹匣（TurretResupply）
 
 // 解析出来的一条指令（由代码从玩家的话里提取，不靠 LLM）。
 public class NpcCommand
@@ -25,7 +25,8 @@ public static class NpcCommands
     static readonly string[] ReturnWords = { "回来", "回营地", "回去", "停下", "停止", "别去了", "不用去了", "算了", "撤回", "收工",
                                              "戻って", "戻れ", "帰って", "帰れ", "止まって", "止まれ", "やめて", "中止", "引き返" };
     static readonly string[] NegWords = { "不要", "别去", "别拿", "别用", "别动", "别走", "别吃", "不用", "不必", "不许", "不准", "ないで", "するな",
-                                          "别砍", "别挖", "别采", "别钓", "别割", "别打水" };
+                                          "别砍", "别挖", "别采", "别钓", "别割", "别打水",
+                                          "别捡", "甭捡", "拾うな" };   // D49 修②：「别捡弹匣」是叫他不要捡
     static readonly string[] UseWords = { "用", "使用", "吃", "喝", "服用", "注射", "打一针", "包扎", "治疗", "敷",
                                           "使って", "使え", "使用", "飲んで", "飲ませ", "食べて", "食べさせ", "手当て", "治療", "打って" };
     static readonly string[] FetchWords = { "拿", "取", "找", "带", "搬", "领", "弄", "捡",
@@ -57,6 +58,9 @@ public static class NpcCommands
                                              "弾を補充", "弾薬を補充", "補充して", "弾倉を交換", "弾倉を替え", "装填" };
     static readonly string[] TurretWords = { "炮台", "机炮", "机关炮", "机枪塔", "砲台", "機関砲", "タレット" };
     static readonly string[] AmmoWords = { "弹", "弾", "子弹", "マガジン" };
+    // 捡地上的机炮弹匣（5.6 步）：话里同时有「捡」类动词和「弹匣」类词（"把地上的弹匣捡回来" "去捡一下弹药"）
+    static readonly string[] PickupVerbs = { "捡", "拾起", "拾回", "拾って", "拾い", "回収" };
+    static readonly string[] MagWords = { "弹匣", "弹夹", "弹药", "弾倉", "弾薬", "マガジン" };
 
     // 坐标（x,y）：6,7 / (6,7) / （6，7） / x6 y7 / X:6 Y:7 …（鼠标在地图上停半秒能看到格子的坐标）
     static readonly Regex GridCoord = new Regex(@"(?<![\d.])[\(（\[]?\s*[xX]?\s*[:：=]?\s*(\d{1,3})(?:\s*[,，、]\s*[yY]?|\s+[yY]|\s*[yY])\s*[:：=]?\s*(\d{1,3})(?![\d.])\s*[\)）\]]?");
@@ -136,6 +140,12 @@ public static class NpcCommands
         LexEntry box = GameLexicon.FindFirst(t, LexEntry.KindBox);
         List<string> others = NpcRoster.FindMentioned(t, actor.id);
         string grid = FindGrid(t);
+
+        // -1. 捡地上的机炮弹匣（"捡回来"里也有"回来"，所以最先认）
+        //     D49 修②：带否定词的（"别捡弹匣" "不要把弹匣捡回来" "弾倉を拾わないで"）当普通聊天，
+        //     不能往下走 —— 否则"捡回来"里的"回来"会被当成「叫回来」。
+        if (Has(t, PickupVerbs) && Has(t, MagWords))
+            return Has(t, NegWords) ? null : new NpcCommand { intent = CmdIntent.PickupMag };
 
         // 0. 放回仓库（"放回去"里也有"回去"，所以在叫回来之前认）
         if (item != null && Has(t, PutWords) && !Has(t, NegWords)) return new NpcCommand { intent = CmdIntent.PutBack, itemId = item.id };
@@ -342,6 +352,16 @@ public static class NpcCommands
                 if (TurretResupply.PickTurret(from) == null) { failText = L("fail_reload_full"); return false; }   // 没有要补的炮台
                 if (TurretResupply.MagazinesFree() <= 0) { failText = L("fail_reload_empty"); return false; }      // 弹药柜空了：不去
                 tasks.Add(new NpcTask { action = "reload_turret", target = "" });                                // 空 = 到时候挑最缺弹的那台
+                return true;
+            }
+
+            case CmdIntent.PickupMag:
+            {
+                TurretResupply.CabinetTotals(out int cabMags, out int cabCap);
+                orderText = LF("order_pickup", cabMags, cabCap);                                     // 带上柜子的真实数量（NPC 回话时不会乱说「柜子满了」，D49 修③）
+                UnityEngine.Vector3 from = NpcView.GetMover(actor.id) != null ? NpcView.GetMover(actor.id).transform.position : UnityEngine.Vector3.zero;   // 他现在在哪
+                if (!TurretResupply.CanPickUp(from, out string why)) { failText = why; return false; }   // 地上没有 / 捡起来没地方放（why 已经翻译好）
+                tasks.Add(new NpcTask { action = "reload_turret", target = TurretResupply.GroundKey });      // 专门去捡：捡起后缺弹就装，不缺就送回柜子
                 return true;
             }
 
